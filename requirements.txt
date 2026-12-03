@@ -1,0 +1,7 @@
+ollama
+pypdf
+pyautogui
+PySide6-Essentials
+customtkinter
+python-docx
+openpyxl

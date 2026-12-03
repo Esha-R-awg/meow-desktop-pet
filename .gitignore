@@ -1,0 +1,9 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+pdf_index.json
+file_index.json
+actions.log
+.env
+.vscode/
