@@ -197,6 +197,7 @@ class Sprite(QWidget):
         self._last_tick = time.monotonic()
         self.throttle = False           # True while a big dialog (the game) needs the CPU
         self.thought = None             # 'food' or 'lonely': what the thought bubble shows
+        self.thinking = False           # True only while a task is running (that is what tires her out)
         self._cache = {}
         self.rig_ok = True
         self.pet = None                 # set by the window: meters, outfit, what is in the room
@@ -370,7 +371,8 @@ class Sprite(QWidget):
         self._last_tick = now
         self.clock += dt
         if self.pet is not None:
-            self.pet.tick(dt, self.activity)
+            at_laptop_for_you = self.activity == "work" and self.thinking      # a focus session is just company
+            self.pet.tick(dt, self.activity if (self.activity != "work" or at_laptop_for_you) else "idle")
             self.thought = self._thought_kind()
         self._schedule_blinks()
         if self.home:
@@ -698,7 +700,7 @@ class Sprite(QWidget):
         chibi.cloud(p, cx, cy, cloud_r, (ox + 470 * s) - cx, (oy + 250 * s) - cy)
         if self.thought == "food":
             idx = int(self.clock / 2.6) % len(chibi.FOODS)
-            kind = chibi.FOODS[idx]
+            kind = "fish" if self.pet.hunger < 4 else chibi.FOODS[idx]      # hangry cats want fish
             phase = (self.clock % 2.6) / 2.6
             squash = 1.0 + 0.07 * math.sin(self.clock * 5)
             p.translate(cx, cy)
@@ -1357,6 +1359,7 @@ class Meow(QWidget):
 
     def _on_done(self, reply):
         self.busy = False
+        self.sprite.thinking = False
         self.confirm_row.hide()
         trim(self.messages)
         self.input.setEnabled(True)

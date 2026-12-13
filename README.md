@@ -62,10 +62,15 @@ Press **Ctrl+H** (or right-click it > *Home view*) to open its home.
 </tr>
 </table>
 
-- **Click the yarn** and it chases the yarn. Sometimes it finds a coin underneath.
+- **Click the yarn** and it chases it. Each click can turn up a coin, but at most one every 45 seconds.
 - **Click the food bowl** to feed it. The kibble level shows how full its tummy is.
 - **Day and night**: the window shows the real time of day, and the lamp glows after dark.
-- It naps more when its energy is low and plays less. Nothing bad ever happens if you are away: it just gets a little hungry.
+- **What it does on its own:** after 30 seconds without you touching anything the chat hides. In the floating view Meow then
+  falls asleep until you click it. In the home view it picks something every few seconds: a nap (25 to 50 seconds at a time),
+  playing with the yarn (9 to 15 seconds) or just sitting (6 to 10 seconds). It naps more when its energy is low, and
+  sleeping restores about 6 energy per minute.
+- Nothing bad ever happens if you are away: it just gets a little hungry.
+- The speech bubble always sits above wherever Meow is standing, so it moves when Meow walks around the room.
 
 ## 🍣 Taking care of Meow
 
@@ -73,11 +78,19 @@ Press **Ctrl+H** (or right-click it > *Home view*) to open its home.
 |-----|--------------|----------------|
 | ❤️ **Mood** | you pet it, play, feed it, win games | time passes, or it is very hungry |
 | 🍖 **Tummy** | you feed it | time passes |
-| ⚡ **Energy** | it sleeps | it is awake (faster while it works for you, and every task costs a little) |
+| ⚡ **Energy** | it sleeps | it is awake (about twice as fast while it is running a task for you, and each finished task costs 3) |
 
-**Hungry? You will see it, not read it.** When the tummy gets low, Meow's eyes go watery and a thought bubble shows a chibi
-snack it wants. Wait longer and the tears start, and if it gets really hungry it turns *hangry*. Feed it and the smile comes back.
-Nothing bad ever happens, it is only a cute nudge.
+**Hungry? You will see it, not read it.** There are four steps:
+
+| Tummy | What you see |
+|-------|--------------|
+| below 25 | worried brows, watery eyes, and a thought bubble that cycles through chibi snacks (rice ball, fish, milk, cookie) |
+| below 12 | tears run down its cheeks |
+| below 4 | *hangry*: angry brows and a red anger mark, and the bubble only shows fish |
+| mood below 25 | sad face and a yarn ball with a heart in the bubble |
+
+Feed it and the smile comes back. Nothing bad ever happens, it is only a cute nudge. The snacks cycle every few seconds, they
+are not tied to a particular mood (except fish when hangry).
 
 <p align="center"><img src="docs/moods.png" alt="Meow happy, hungry, very hungry and hangry" width="760"></p>
 
@@ -95,10 +108,10 @@ Click **Shop**, the coin counter, or right-click > *Care and games*.
 
 | Food | Home | Outfits |
 |------|------|---------|
-| Warm milk · Tasty fish · Strawberry cake | Fairy lights · Potted plant · Floor lamp · Goldfish bowl · Wall clock · Star poster | Pink bow · Flower clip · Red scarf · Party hat · Golden crown |
+| Warm milk · Tasty fish · Strawberry cake | Fairy lights · Potted plant · Floor lamp · Goldfish bowl · Wall clock · Star poster | Pink bow · Flower clip · Red scarf · Party hat · Golden crown (one at a time) |
 
 <p align="center">
-  <img src="docs/outfits.png" alt="Meow wearing the bow, crown, flower clip and party hat" width="640">
+  <img src="docs/outfits.png" alt="Meow with no outfit, then wearing the bow, flower clip, scarf, party hat and crown, one at a time" width="640">
 </p>
 
 ## 🎣 Fish Catch
@@ -126,7 +139,8 @@ Press **Play**. You have 30 seconds.
 
 - **Focus timer:** right-click Meow > *Focus timer* and pick 10, 25 or 50 minutes. Meow sits at the laptop with you and a
   countdown appears. Finish the session for coins and XP (one coin per 5 minutes). Stop early and nothing is lost, you just
-  earn nothing.
+  earn nothing. A focus session only keeps Meow company, so it tires at the normal awake rate. It only drains faster while it
+  is actually answering one of your requests. You can run rain or purring in the background, or ask Meow to play music.
 - **Ambient sound:** right-click > *Ambient sound* for soft rain, purring or cozy chords. They are loops made from scratch
   by `art/build_sounds.py`, so there is no copyrighted music in this repo. For real lofi, ask Meow: *"play lofi beats on Spotify"*.
 - **First-run setup:** if Ollama is missing, Meow opens a small window that links you to the download and fetches the model
