@@ -97,12 +97,18 @@ def _find_spotify_track_id(song):
 
 def play_spotify(song):
     try:
+        import spotify_ctl
         track_id = _find_spotify_track_id(song)
         if track_id:
+            # Spotify only auto-plays a track link when nothing else is playing, so pause first
+            spotify_ctl.prepare()
             os.startfile("spotify:track:" + track_id)
+            playing, title = spotify_ctl.confirm_playing()
+            if playing:
+                return {"status": "playing", "now_playing": title, "song": song}
             return {
                 "status": "attempted",
-                "note": "Opened the exact Spotify track URI. Playback is not verified.",
+                "note": "Opened the track in Spotify but could not confirm it is playing.",
                 "song": song,
             }
         os.startfile("spotify:search:" + urllib.parse.quote(song))
@@ -269,8 +275,8 @@ TOOLS = [
     ),
     _tool(
         "play_spotify",
-        "Find a song and open its Spotify track in the desktop app. The result "
-        "may not prove playback has started.",
+        "Find a song and play it in the Spotify desktop app. The result says "
+        "\"playing\" (with the title) when playback was confirmed.",
         {"song": {"type": "string"}},
         ["song"],
     ),

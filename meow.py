@@ -29,17 +29,20 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, QRect, QRectF, QSettings, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QFont, QFontMetrics, QIcon, QKeySequence,
                            QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient, QShortcut)
-from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLineEdit, QMenu,
+from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QLineEdit, QMenu,
                                QPushButton, QSystemTrayIcon, QTextEdit, QVBoxLayout, QWidget)
 
 import awareness
 import chibi
+import focus as focusmod
 import pet as petmod
+import setup_check
 import safety
-from assistant import SYSTEM_PROMPT, run_agent, trim
+from assistant import MODEL, SYSTEM_PROMPT, run_agent, trim
 from home_decor import draw_floor, draw_wall
 from minigame import GameDialog
 from shop import ShopDialog
+from sounds import SOUNDS, Ambient
 
 # ----------------------------------------------------------------------------
 # Settings you can change
@@ -941,6 +944,9 @@ class Meow(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.focus = focusmod.FocusTimer()
+        self.ambient = Ambient(BASE / "assets" / "sounds")
+        self._brain_dialog = None
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setWindowTitle("Meow")
@@ -1047,6 +1053,12 @@ class Meow(QWidget):
         self.input.setFixedWidth(WIN_W)
         self.confirm_row.setFixedWidth(WIN_W)
 
+        self.focus_label = QLabel()
+        self.focus_label.setFont(QFont("Segoe UI", 10, QFont.Bold))
+        self.focus_label.setStyleSheet("background: rgba(28,20,38,235); color: #ffd9ec; border: 1.5px solid #a078e6;"
+                                       " border-radius: 14px; padding: 4px 14px;")
+        self.focus_label.hide()
+        layout.addWidget(self.focus_label, 0, Qt.AlignHCenter)
         layout.addWidget(self.reply_row)
         layout.addWidget(self.user_bubble, 0, Qt.AlignRight)
         layout.addWidget(self.confirm_row, 0, Qt.AlignHCenter)
@@ -1083,7 +1095,14 @@ class Meow(QWidget):
             self.sprite.set_home(True)
             self.sprite.go("idle")
         self.awareness_on = str(settings.value("awareness", "0")) == "1"
+        self.ambient.set_volume(float(settings.value("ambient_volume", 0.4)))
+        if str(settings.value("ambient", "")) in SOUNDS:
+            self.ambient.play(str(settings.value("ambient")))
         self.watcher = awareness.Watcher()
+        self._focus_timer = QTimer(self)
+        self._focus_timer.timeout.connect(self._focus_tick)
+        QApplication.instance().aboutToQuit.connect(self.ambient.stop)
+        QTimer.singleShot(3000, self._brain_check)
         for interval, handler in ((30000, self.pet.save), (20000, self._care_check),
                                   (5000, self._awareness_poll)):
             timer = QTimer(self)
@@ -1095,6 +1114,76 @@ class Meow(QWidget):
         screen = QApplication.primaryScreen().availableGeometry()
         self.move(screen.right() - self.width() - 20, screen.bottom() - self.height() - 10)
         QTimer.singleShot(1800, self._daily)
+
+    # ---- first-run brain check -------------------------------------------------------------
+    def _brain_check(self):
+        """If Ollama or the model is missing, open the setup window instead of leaving a blank error."""
+        if setup_check.status(MODEL) != setup_check.READY:
+            self.open_brain_setup()
+
+    def open_brain_setup(self):
+        if self._brain_dialog is None or not self._brain_dialog.isVisible():
+            self._brain_dialog = setup_check.SetupDialog(MODEL)
+            self._brain_dialog.ready.connect(lambda: self.remark("My brain is ready! Ask me anything.", 5000))
+        self._brain_dialog.show()
+        self._brain_dialog.raise_()
+        self._brain_dialog.activateWindow()
+
+    # ---- ambient sound -----------------------------------------------------------------------
+    def set_ambient(self, name):
+        settings = QSettings("MeowAssistant", "Meow")
+        if name is None:
+            self.ambient.stop()
+            settings.setValue("ambient", "")
+        elif self.ambient.play(name):
+            settings.setValue("ambient", name)
+        else:
+            self.remark("I could not play that sound here.", 4000)
+
+    def set_ambient_volume(self, value):
+        self.ambient.set_volume(value)
+        QSettings("MeowAssistant", "Meow").setValue("ambient_volume", value)
+
+    # ---- focus timer -----------------------------------------------------------------------------
+    def start_focus(self, minutes):
+        self.focus.start(minutes)
+        self.sprite.hold()
+        self.sprite.go("work")
+        self._focus_timer.start(1000)
+        self._focus_tick()
+        self.remark(f"Focus time! I will sit at the laptop with you for {minutes} minutes.", 5000)
+
+    def stop_focus(self, quiet=False):
+        self.focus.stop()
+        self._focus_timer.stop()
+        self.focus_label.hide()
+        self.adjustSize()
+        if not quiet:
+            self.remark("Okay, focus stopped. No coins this time, but that is fine.", 4000)
+        self._settle()
+
+    def _focus_tick(self):
+        if not self.focus.running:
+            return
+        if self.focus.done():
+            coins, xp = self.focus.finish()
+            self._focus_timer.stop()
+            self.focus_label.hide()
+            self.pet.coins += coins
+            self.pet.happy = min(100.0, self.pet.happy + 8)
+            self._levelled(self.pet.add_xp(xp))
+            self.pet.save()
+            self.remark(f"Focus session done! Great job! +{coins} coins", 7000)
+            self._mood("happy", 4000)
+            self.adjustSize()
+            return
+        self.focus_label.setText(f"Focus  {self.focus.label()}")
+        if not self.focus_label.isVisible():
+            self.focus_label.show()
+            self.adjustSize()
+        if not self.busy and self.sprite.activity not in ("work", "happy"):
+            self.sprite.hold()
+            self.sprite.go("work")
 
     # ---- care, shop, game, memory --------------------------------------------------------
     def _sync_panels(self):
@@ -1361,6 +1450,10 @@ class Meow(QWidget):
         """Resting state: sitting up when the chat is open, free time (sleep, play) when hidden."""
         if self.busy:
             return
+        if self.focus.running:
+            self.sprite.hold()
+            self.sprite.go("work")
+            return
         awake = self.input.isVisible() or self.confirm_row.isVisible()
         self.sprite.settle(awake)
 
@@ -1441,7 +1534,7 @@ class Meow(QWidget):
         home.setChecked(self.sprite.home)
         care = menu.addMenu("Care and games")
         care.addAction("Feed...", lambda: self.feed_menu(event.globalPos()))
-        care.addAction("Pet her", self.pet_her)
+        care.addAction("Pet Meow", self.pet_her)
         care.addAction("Shop", self.open_shop)
         care.addAction("Play Fish Catch", self.open_game)
         outfit = menu.addMenu("Outfit")
@@ -1459,6 +1552,27 @@ class Meow(QWidget):
             action.setCheckable(True)
             action.setChecked(self.pet.personality == name)
             group.addAction(action)
+        focus_menu = menu.addMenu("Focus timer")
+        if self.focus.running:
+            focus_menu.addAction(f"Stop ({self.focus.label()} left)", self.stop_focus)
+        else:
+            for minutes in focusmod.PRESETS:
+                coins, _xp = focusmod.reward_for(minutes)
+                focus_menu.addAction(f"{minutes} minutes  (+{coins} coins)", lambda mn=minutes: self.start_focus(mn))
+        sound_menu = menu.addMenu("Ambient sound")
+        group_s = QActionGroup(self)
+        for key, label in (("", "Off"),) + tuple(SOUNDS.items()):
+            action = sound_menu.addAction(label, lambda k=key: self.set_ambient(k or None))
+            action.setCheckable(True)
+            action.setChecked((self.ambient.current or "") == key)
+            group_s.addAction(action)
+        sound_menu.addSeparator()
+        vol_group = QActionGroup(self)
+        for label, vol in (("Quiet", 0.2), ("Medium", 0.4), ("Loud", 0.7)):
+            action = sound_menu.addAction("Volume: " + label, lambda v=vol: self.set_ambient_volume(v))
+            action.setCheckable(True)
+            action.setChecked(abs(self.ambient.volume - vol) < 0.05)
+            vol_group.addAction(action)
         aware = menu.addAction("Screen awareness (window titles only)", self.toggle_awareness)
         aware.setCheckable(True)
         aware.setChecked(self.awareness_on)
@@ -1477,6 +1591,7 @@ class Meow(QWidget):
             action.setCheckable(True)
             action.setChecked(SIZES[label] == self.sprite.h)
         menu.addSeparator()
+        menu.addAction("Brain setup (Ollama)...", self.open_brain_setup)
         menu.addAction("Quit", QApplication.quit)
         menu.exec(event.globalPos())
 

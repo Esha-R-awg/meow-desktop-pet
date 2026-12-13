@@ -108,6 +108,16 @@ Press **Play**. You have 30 seconds.
 
 ---
 
+## 🎧 Focus timer and cozy sounds
+
+- **Focus timer:** right-click Meow > *Focus timer* and pick 10, 25 or 50 minutes. Meow sits at the laptop with you and a
+  countdown appears. Finish the session for coins and XP (one coin per 5 minutes). Stop early and nothing is lost, you just
+  earn nothing.
+- **Ambient sound:** right-click > *Ambient sound* for soft rain, purring or cozy chords. They are loops made from scratch
+  by `art/build_sounds.py`, so there is no copyrighted music in this repo. For real lofi, ask Meow: *"play lofi beats on Spotify"*.
+- **First-run setup:** if Ollama is missing, Meow opens a small window that links you to the download and fetches the model
+  with a progress bar, so you never get stuck on an error.
+
 ## 💬 What Meow can do for you
 
 Type any of these into its chat bubble:
@@ -136,7 +146,7 @@ pause the music / volume up
 
 ## 🧠 Meow remembers you
 
-- Say **"my name is Sadie"** or **"call me Sadie"** and it will use it.
+- Say **"my name is Esha"** or **"call me Esha"** and it will use it.
 - Say **"remember that my exam is on Friday"** and it keeps it.
 - Say **"forget everything"** and it is gone.
 - Pick a **personality** in the right-click menu: *Sweet, Sassy, Calm* or *Hyper*.
@@ -228,6 +238,10 @@ Risky actions go through `safety.py`, which asks you first.
 | `minigame.py` | Fish Catch |
 | `home_decor.py` | everything that furnishes the room |
 | `awareness.py` | optional window-title reactions |
+| `setup_check.py` | first-run Ollama and model check, with a download progress bar |
+| `focus.py`, `sounds.py` | the focus timer and the ambient sound player |
+| `spotify_ctl.py` | checks that Spotify really started playing (Windows) |
+| `chibi.py` | the chibi snacks in Meow's thought bubble |
 | `assistant.py` | the agent loop and system prompt |
 | `tools.py` | the tools it can use |
 | `pdf_tools.py` | PDF index, search and answers |
@@ -262,6 +276,7 @@ so it blinks, swishes its tail and twitches its ears. To rebuild the images:
 - [x] Care meters, coins, shop, outfits and a mini-game
 - [x] Memory, personalities and optional screen awareness
 - [ ] Voice input and spoken replies
+- [x] First-run Ollama setup, focus timer and ambient sounds
 - [ ] Reminders
 - [ ] More mini-games
 - [ ] One-click Windows installer

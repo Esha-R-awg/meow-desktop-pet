@@ -74,8 +74,8 @@ OFFICE FILES
 - Never invent file contents. Write what the user asked for, or what you actually read.
 
 OTHER COMPUTER ACTIONS
-- To play Spotify music, call play_spotify. If its result says "attempted" or
-  "opened search only", do not claim the song is definitely playing.
+- To play Spotify music, call play_spotify. If its result says "playing", say what is playing.
+  If it says "attempted" or "opened search only", do not claim the song is definitely playing.
 - To open an app, call open_app.
 - To open a website, call open_website.
 - For media pause/resume/next/mute, call media_control.
