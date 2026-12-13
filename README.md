@@ -59,7 +59,13 @@ Press **Ctrl+H** (or right-click it > *Home view*) to open its home.
 |-----|--------------|----------------|
 | ❤️ **Mood** | you pet it, play, feed it, win games | time passes, or it is very hungry |
 | 🍖 **Tummy** | you feed it | time passes |
-| ⚡ **Energy** | it sleeps | it is awake |
+| ⚡ **Energy** | it sleeps | it is awake (faster while it works for you, and every task costs a little) |
+
+**Hungry? You will see it, not read it.** When the tummy gets low, Meow's eyes go watery and a thought bubble shows a chibi
+snack it wants. Wait longer and the tears start, and if it gets really hungry it turns *hangry*. Feed it and the smile comes back.
+Nothing bad ever happens, it is only a cute nudge.
+
+<p align="center"><img src="docs/moods.png" alt="Meow happy, hungry, very hungry and hangry" width="760"></p>
 
 **Earning coins 🪙**
 

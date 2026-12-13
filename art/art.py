@@ -251,6 +251,80 @@ def glasses():
     )
 
 
+# ------------------------------------------------- hungry / sad / cross faces
+def _brow(x1, y1, x2, y2, width=9):
+    return (f'<path d="M{x1} {y1} L{x2} {y2}" stroke="{EYE_INK}" stroke-width="{width}" '
+            'stroke-linecap="round" fill="none"/>')
+
+
+def _water(cx, big=False):
+    """A shiny pool of tears along the lower lid."""
+    lift = 38 if big else 30
+    return (f'<path d="M{cx - 40} {EYE_Y + 22} Q{cx} {EYE_Y + 72} {cx + 40} {EYE_Y + 22} '
+            f'Q{cx} {EYE_Y + lift} {cx - 40} {EYE_Y + 22}Z" fill="#cfeeff" opacity=".9"/>'
+            f'<ellipse cx="{cx + 14}" cy="{EYE_Y + 42}" rx="9" ry="5" fill="#fff" opacity=".95"/>')
+
+
+def eyes_sad():
+    """Big wobbly eyes with worried brows (hungry or lonely)."""
+    out = (_eye_open(EYE_L, ry=58, pupil=(24, 30), look=(0, 6)) + _eye_open(EYE_R, ry=58, pupil=(24, 30), look=(0, 6)))
+    out += _water(EYE_L) + _water(EYE_R)
+    out += _brow(EYE_L - 44, EYE_Y - 66, EYE_L + 40, EYE_Y - 90) + _brow(EYE_R - 40, EYE_Y - 90, EYE_R + 44, EYE_Y - 66)
+    return out
+
+
+def eyes_cry():
+    """Watery, wobbling eyes: the pool is brimming over."""
+    out = (_eye_open(EYE_L, ry=60, pupil=(27, 33), look=(0, 8)) + _eye_open(EYE_R, ry=60, pupil=(27, 33), look=(0, 8)))
+    out += _water(EYE_L, True) + _water(EYE_R, True)
+    out += _brow(EYE_L - 44, EYE_Y - 64, EYE_L + 40, EYE_Y - 96, 10) + _brow(EYE_R - 40, EYE_Y - 96, EYE_R + 44, EYE_Y - 64, 10)
+    return out
+
+
+def tears():
+    """Two streams of tears down the cheeks (animated by the app)."""
+    out = ""
+    for cx, sign in ((EYE_L, -1), (EYE_R, 1)):
+        x = cx + sign * 22
+        out += (f'<path d="M{x} {EYE_Y + 58} Q{x + sign * 8} {EYE_Y + 118} {x + sign * 4} {EYE_Y + 150}" '
+                'fill="none" stroke="#bfe6ff" stroke-width="16" stroke-linecap="round" opacity=".75"/>'
+                f'<path d="M{x} {EYE_Y + 160} q-13 22 0 34 q13 -12 0 -34Z" fill="#9fd8ff" stroke="#6fb8f0" stroke-width="3"/>'
+                f'<ellipse cx="{x - 3}" cy="{EYE_Y + 180}" rx="3" ry="5" fill="#fff"/>')
+    return out
+
+
+def eyes_angry():
+    """Hangry: the lids slant down towards the nose and the brows are thick."""
+    out = ""
+    for cx, sign in ((EYE_L, 1), (EYE_R, -1)):
+        # sign=+1: the inner corner is on the right (left eye)
+        x_out, x_in = cx - sign * 62, cx + sign * 62
+        clip = (f'<clipPath id="ang{cx}"><path d="M{x_out} {EYE_Y - 40} L{x_in} {EYE_Y - 4} L{x_in} {EYE_Y + 120} '
+                f'L{x_out} {EYE_Y + 120}Z"/></clipPath>')
+        out += clip + f'<g clip-path="url(#ang{cx})">' + _eye_open(cx, ry=56, pupil=(23, 28), look=(sign * 2, 4)) + "</g>"
+        out += _brow(x_out + sign * 2, EYE_Y - 50, x_in, EYE_Y - 8, 12)
+    return out
+
+
+def mouth_frown():
+    return ('<path d="M300 429 L300 438 M300 438 Q286 424 270 441 M300 438 Q314 424 330 441" fill="none" '
+            'stroke="#7a4457" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')
+
+
+def mouth_grr():
+    return ('<path d="M274 452 Q287 436 300 450 Q313 436 326 452" fill="none" stroke="#7a4457" '
+            'stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')
+
+
+def vein():
+    """The little anger mark on the side of the head."""
+    out = '<g fill="none" stroke="#e8453c" stroke-width="9" stroke-linecap="round">'
+    cx, cy = 468, 196
+    for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        out += f'<path d="M{cx + dx * 6} {cy + dy * 6} Q{cx + dx * 20} {cy + dy * 8} {cx + dx * 26} {cy + dy * 26}"/>'
+    return out + "</g>"
+
+
 def face(pose):
     eyes = {"idle": '<g class="eyes">' + eyes_open() + "</g>", "working": eyes_focus(), "happy": eyes_happy(),
             "sleep": eyes_closed(), "play": eyes_wide()}[pose]
@@ -382,6 +456,13 @@ def parts():
         "mouth_w": mouth_w(),
         "mouth_open": mouth_open(),
         "mouth_o": mouth_o(),
+        "eyes_sad": eyes_sad(),
+        "eyes_cry": eyes_cry(),
+        "eyes_angry": eyes_angry(),
+        "mouth_frown": mouth_frown(),
+        "mouth_grr": mouth_grr(),
+        "tears": tears(),
+        "vein": vein(),
         "glasses": glasses(),
         "hearts": happy_extras(),
         "zzz": zzz(),

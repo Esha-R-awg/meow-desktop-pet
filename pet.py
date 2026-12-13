@@ -111,18 +111,19 @@ class Pet:
             pass                    # saving is best effort
 
     # ---- the meters --------------------------------------------------------
-    def _decay(self, minutes, asleep, scale=1.0):
+    def _decay(self, minutes, asleep, scale=1.0, working=False):
         self.hunger = _clamp(self.hunger - 0.7 * minutes * scale)
         if asleep:
             self.energy = _clamp(self.energy + 6.0 * minutes)
         else:
-            self.energy = _clamp(self.energy - 0.35 * minutes * scale)
-        drop = 0.35 + (0.4 if self.hunger < 25 else 0.0)
+            # thinking hard at the laptop tires her out about twice as fast as just sitting around
+            self.energy = _clamp(self.energy - (0.8 if working else 0.35) * minutes * scale)
+        drop = 0.35 + (0.4 if self.hunger < 25 else 0.0) + (0.2 if self.energy < 15 else 0.0)
         self.happy = _clamp(self.happy - drop * minutes * scale)
 
     def tick(self, seconds, activity):
         """Call regularly. Sleeping restores energy; everything else slowly drains."""
-        self._decay(seconds / 60.0, asleep=(activity == "sleep"))
+        self._decay(seconds / 60.0, asleep=(activity == "sleep"), working=(activity == "work"))
 
     @property
     def level(self):
@@ -161,6 +162,7 @@ class Pet:
     def task_reward(self):
         self.coins += 2
         self.happy = _clamp(self.happy + 4)
+        self.energy = _clamp(self.energy - 3)          # every job costs a little energy
         return self.add_xp(2)
 
     def game_reward(self, score):

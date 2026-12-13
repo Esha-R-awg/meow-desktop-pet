@@ -28,11 +28,12 @@ from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSettings, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QFont, QFontMetrics, QIcon, QKeySequence,
-                           QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QShortcut)
+                           QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient, QShortcut)
 from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLineEdit, QMenu,
                                QPushButton, QSystemTrayIcon, QTextEdit, QVBoxLayout, QWidget)
 
 import awareness
+import chibi
 import pet as petmod
 import safety
 from assistant import SYSTEM_PROMPT, run_agent, trim
@@ -53,7 +54,9 @@ DEFAULT_SIZE = "Small"      # right-click the cat > Size to change it (it is rem
 BOB = 5                     # how far she floats up and down
 PARTS = ["tail", "body", "collar", "ear_l", "ear_r", "head", "eyes_open", "eyes_focus", "eyes_wide",
          "eyes_happy", "eyes_closed", "mouth_w", "mouth_open", "mouth_o", "glasses", "hearts", "zzz",
+         "eyes_sad", "eyes_cry", "eyes_angry", "mouth_frown", "mouth_grr", "tears", "vein",
          "acc_bow", "acc_crown", "acc_flower", "acc_hat", "acc_scarf"]
+FRAME_MS, FRAME_IDLE_MS, FRAME_SLEEP_MS, FRAME_HIDDEN_MS = 33, 50, 100, 400   # animation speeds (cheaper when calm)
 HOME_CAT = 1.0              # in home view the cat is this fraction of the chosen size
 HAPPY_MS = 3500             # how long the pet stays happy after finishing a task
 GREETING = "What would you like me to do?"
@@ -188,6 +191,9 @@ class Sprite(QWidget):
         self.lift = 0.0                 # how far she is raised (sitting on the cushion)
         self.type_pos = 0.0
         self.clock = 0.0                # seconds, drives every little animation
+        self._last_tick = time.monotonic()
+        self.throttle = False           # True while a big dialog (the game) needs the CPU
+        self.thought = None             # 'food' or 'lonely': what the thought bubble shows
         self._cache = {}
         self.rig_ok = True
         self.pet = None                 # set by the window: meters, outfit, what is in the room
@@ -205,7 +211,7 @@ class Sprite(QWidget):
         self.auto_timer.timeout.connect(self._on_timer)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
-        self._timer.start(33)
+        self._timer.start(FRAME_MS)
         self._apply_size()
         self._check_rig()
 
@@ -354,14 +360,50 @@ class Sprite(QWidget):
         return None
 
     # ---- animation step ------------------------------------------------------
-    def _tick(self):
-        self.clock += 1 / 30
+    def _tick(self, dt=None):
+        now = time.monotonic()
+        if dt is None:
+            dt = min(now - self._last_tick, 0.25)
+        self._last_tick = now
+        self.clock += dt
         if self.pet is not None:
-            self.pet.tick(1 / 30, self.activity)
+            self.pet.tick(dt, self.activity)
+            self.thought = self._thought_kind()
         self._schedule_blinks()
         if self.home:
             self._step_home()
-        self.update()
+        want = self._frame_ms()
+        if want != self._timer.interval():
+            self._timer.setInterval(want)
+        if self.isVisible():
+            self.update()
+
+    def _thought_kind(self):
+        if self.pet.hunger < 25:
+            return "food"
+        if self.pet.happy < 25:
+            return "lonely"
+        return None
+
+    def _frame_ms(self):
+        """Calm poses need far fewer frames: this keeps the CPU (and the battery) nearly idle."""
+        if not self.isVisible():
+            return FRAME_HIDDEN_MS
+        if self.throttle:
+            return 120
+        if self.activity == "sleep":
+            if not self.home:
+                return FRAME_SLEEP_MS
+            resting = (not self.walking and self.ball["vx"] == 0.0 and self.ball["y"] >= self.ground - 1
+                       and abs(self.lift - 0.11 * self.cat_h) < 0.5)
+            return FRAME_SLEEP_MS if resting else FRAME_MS
+        if self.activity == "idle":
+            if not self.home:
+                return FRAME_IDLE_MS
+            still = (not self.walking and self.ball["vx"] == 0.0 and self.ball["y"] >= self.ground - 1
+                     and abs(self.lift) < 0.5)
+            return FRAME_IDLE_MS if still else FRAME_MS
+        return FRAME_MS
 
     def _step_home(self):
         k = self.k
@@ -382,7 +424,7 @@ class Sprite(QWidget):
 
         at_desk = self.activity in ("work", "happy") and abs(self.cat_x - self.desk_x) < 6
         on_cushion = self.activity == "sleep" and abs(self.cat_x - self.cushion_x) < 6
-        goal = 0.08 * self.cat_h if on_cushion else (0.13 * self.cat_h if at_desk else 0.0)
+        goal = 0.11 * self.cat_h if on_cushion else (0.13 * self.cat_h if at_desk else 0.0)
         self.lift += (goal - self.lift) * 0.2
         if at_desk:
             self.type_pos += 0.22
@@ -573,7 +615,14 @@ class Sprite(QWidget):
             tail_rot, head_rot = math.sin(t * 5) * 20, 5 + math.sin(t * 3) * 3
             eyes, mouth = "wide", "o"
             look = (_clamp((self.ball["x"] - self.cat_x) / max(self.cat_w, 1) * 14, -9, 9), 4)
-        if eyes in ("open", "focus", "wide") and 0 <= t - self._blink_t < 0.13:
+        feel = self._feeling() if a in ("idle", "play") else None
+        if feel == "grumpy":
+            eyes, mouth, look = "angry", "grr", (math.sin(t * 9) * 1.5, 0)
+        elif feel == "crying":
+            eyes, mouth, look = "cry", "frown", (math.sin(t * 6) * 1.5, 0)
+        elif feel == "sad":
+            eyes, mouth, look = "sad", "frown", (math.sin(t * 1.3) * 1.5, 0)
+        if eyes in ("open", "focus", "wide", "sad") and 0 <= t - self._blink_t < 0.13:
             eyes = "closed"
         twitch = 0.0
         if 0 <= t - self._twitch_t < 0.35:
@@ -593,6 +642,13 @@ class Sprite(QWidget):
         self._blit(p, "head", ox, oy)
         self._blit(p, "eyes_" + eyes, ox, oy, dx=look[0], dy=look[1])
         self._blit(p, "mouth_" + mouth, ox, oy)
+        if feel == "crying" or feel == "grumpy":
+            if feel == "crying":
+                phase = (t * 0.9) % 1.0
+                self._blit(p, "tears", ox, oy, dy=phase * 26, opacity=0.55 + 0.45 * math.sin(phase * math.pi))
+            else:
+                pulse = 1.0 + 0.12 * abs(math.sin(t * 4))
+                self._blit(p, "vein", ox, oy, pivot=(468, 196), sx=pulse, sy=pulse)
         if glasses:
             self._blit(p, "glasses", ox, oy)
         worn = self.pet.worn if self.pet is not None else None
@@ -608,6 +664,46 @@ class Sprite(QWidget):
         elif a == "happy":
             phase = (t * 0.9) % 1.0
             self._blit(p, "hearts", ox, oy, dy=-phase * 24, opacity=min(1.0, math.sin(phase * math.pi) * 1.4))
+        if self.thought:
+            self._draw_thought(p, ox, oy)
+
+    def _feeling(self):
+        """How she looks when nothing else is going on: from a little hungry to properly cross."""
+        if self.pet is None:
+            return None
+        if self.pet.hunger < 4:
+            return "grumpy"
+        if self.pet.hunger < 12:
+            return "crying"
+        if self.pet.hunger < 25 or self.pet.happy < 25:
+            return "sad"
+        return None
+
+    def _draw_thought(self, p, ox, oy):
+        """A thought cloud with a chibi snack in it (hungry) or a yarn ball and heart (lonely)."""
+        s = self.cat_h / 720.0
+        r = 0.17 * self.cat_h
+        bob = math.sin(self.clock * 2.4) * 0.012 * self.cat_h
+        cx, cy = ox + 655 * s, oy + 170 * s + bob
+        side = 1
+        dx = p.worldTransform().dx()
+        limit = (self.W - 3 - r * 1.15) - dx
+        if cx > limit:
+            cx, side = limit, 1
+        p.save()
+        cloud_r = r * 0.95
+        chibi.cloud(p, cx, cy, cloud_r, (ox + 470 * s) - cx, (oy + 250 * s) - cy)
+        if self.thought == "food":
+            idx = int(self.clock / 2.6) % len(chibi.FOODS)
+            kind = chibi.FOODS[idx]
+            phase = (self.clock % 2.6) / 2.6
+            squash = 1.0 + 0.07 * math.sin(self.clock * 5)
+            p.translate(cx, cy)
+            p.scale(squash, 2.0 - squash)
+            chibi.DRAW[kind](p, 0, 0, cloud_r * 0.72 * (0.92 + 0.08 * math.sin(phase * math.pi)))
+        else:
+            chibi.DRAW["yarn"](p, cx, cy, cloud_r * 0.7)
+        p.restore()
 
     def _draw_ball(self, p):
         b, r = self.ball, self.ball_r
@@ -635,21 +731,93 @@ class Sprite(QWidget):
         p.drawEllipse(QPointF(b["x"] - r * 0.35, b["y"] - r * 0.4), r * 0.22, r * 0.14)
 
     def _draw_cushion(self, p, front_only=False):
+        """A plump, soft floor cushion: pinched corners, stitched seam, a button dimple and little tassels."""
         ch, cw = self.cat_h, self.cat_w
-        w, h = 1.3 * cw, 0.2 * ch
-        x, y = self.cushion_x - w / 2, self.feet_y - 0.17 * ch
+        w, h = 1.3 * cw, 0.23 * ch
+        x, y = self.cushion_x - w / 2, self.feet_y - 0.2 * ch
         base = QColor(PALETTE["cushion"][self.style["cushion"]])
+        cx, cy = self.cushion_x, y + h * 0.5
         p.save()
         if front_only:                  # redraw the cushion over her feet so she sinks into it
             p.setClipRect(QRectF(0, y + 0.02 * ch, self.W, self.H))
-        p.setPen(QPen(base.darker(140), 2.5))
-        p.setBrush(base)
-        p.drawRoundedRect(QRectF(x, y, w, h), h * 0.5, h * 0.5)
+        else:                           # soft contact shadow on the floor
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(60, 30, 70, 40))
+            p.drawEllipse(QPointF(cx, y + h * 0.98), w * 0.54, h * 0.2)
+
+        def pillow(inset=0.0):
+            """Puffy outline: the top and bottom bulge, the left and right corners are pinched."""
+            l, r_, t, b_ = x + inset, x + w - inset, y + inset * 0.6, y + h - inset * 0.6
+            mid = (t + b_) / 2
+            path = QPainterPath(QPointF(l, mid))
+            path.cubicTo(l + w * 0.02, t + h * 0.12, l + w * 0.2, t - h * 0.1, cx, t - h * 0.06)
+            path.cubicTo(r_ - w * 0.2, t - h * 0.1, r_ - w * 0.02, t + h * 0.12, r_, mid)
+            path.cubicTo(r_ - w * 0.02, b_ - h * 0.1, r_ - w * 0.22, b_ + h * 0.08, cx, b_ + h * 0.04)
+            path.cubicTo(l + w * 0.22, b_ + h * 0.08, l + w * 0.02, b_ - h * 0.1, l, mid)
+            return path
+
+        body = pillow()
+        grad = QLinearGradient(0, y - h * 0.1, 0, y + h * 1.05)
+        grad.setColorAt(0.0, base.lighter(125))
+        grad.setColorAt(0.5, base)
+        grad.setColorAt(1.0, base.darker(120))
+        p.setPen(QPen(base.darker(135), 2.0))
+        p.setBrush(grad)
+        p.drawPath(body)
+
+        p.setClipPath(body, Qt.IntersectClip)
+        # fabric shading: darker towards the pinched ends, a soft glow on top
+        sides = QRadialGradient(QPointF(cx, cy - h * 0.12), w * 0.56)
+        sides.setColorAt(0.0, QColor(255, 255, 255, 70))
+        sides.setColorAt(0.62, QColor(255, 255, 255, 0))
+        sides.setColorAt(1.0, QColor(90, 40, 90, 70))
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(255, 255, 255, 70))
-        p.drawRoundedRect(QRectF(x + w * 0.12, y + h * 0.14, w * 0.5, h * 0.18), h * 0.09, h * 0.09)
-        p.setBrush(base.darker(120))
-        p.drawEllipse(QPointF(self.cushion_x, y + h * 0.5), h * 0.09, h * 0.09)
+        p.setBrush(sides)
+        p.drawRect(QRectF(x, y - h * 0.2, w, h * 1.5))
+        # little polka dots, like a knitted cushion
+        p.setBrush(QColor(255, 255, 255, 55))
+        for i in range(-3, 4):
+            for j, off in ((0, 0.0), (1, 0.5)):
+                px_ = cx + (i + off) * w * 0.115
+                py_ = y + h * (0.3 + 0.38 * j)
+                if abs(px_ - cx) < w * 0.4:
+                    p.drawEllipse(QPointF(px_, py_), h * 0.035, h * 0.035)
+        # wrinkles running into the pinched ends
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(base.darker(125), 1.3, Qt.SolidLine, Qt.RoundCap))
+        for sgn in (-1, 1):
+            ex = cx + sgn * w * 0.5
+            for k in (-0.2, 0.0, 0.2):
+                wr = QPainterPath(QPointF(ex, cy + k * h * 0.5))
+                wr.quadTo(ex - sgn * w * 0.07, cy + k * h * 0.8, ex - sgn * w * 0.13, cy + k * h * 1.1)
+                p.drawPath(wr)
+        # stitched seam just inside the edge
+        seam = QPen(base.lighter(150), 1.2)
+        seam.setStyle(Qt.CustomDashLine)
+        seam.setDashPattern([2.5, 3.0])
+        p.setPen(seam)
+        p.drawPath(pillow(h * 0.1))
+        # button dimple with creases
+        p.setPen(QPen(base.darker(125), 1.3, Qt.SolidLine, Qt.RoundCap))
+        for ang in (0, 60, 120, 180, 240, 300):
+            a_ = math.radians(ang)
+            p.drawLine(QPointF(cx + math.cos(a_) * h * 0.1, cy + math.sin(a_) * h * 0.07),
+                       QPointF(cx + math.cos(a_) * h * 0.3, cy + math.sin(a_) * h * 0.2))
+        p.setPen(QPen(base.darker(150), 1.2))
+        p.setBrush(base.darker(118))
+        p.drawEllipse(QPointF(cx, cy), h * 0.07, h * 0.06)
+        p.setClipping(False)
+        if front_only:
+            p.setClipRect(QRectF(0, y + 0.02 * ch, self.W, self.H))
+        # tassels at both pinched corners
+        p.setBrush(base.lighter(112))
+        p.setPen(QPen(base.darker(140), 1.2, Qt.SolidLine, Qt.RoundCap))
+        for sgn in (-1, 1):
+            tx, ty = cx + sgn * w * 0.5, cy + h * 0.02
+            p.drawEllipse(QPointF(tx + sgn * h * 0.06, ty), h * 0.08, h * 0.08)
+            for k in (-1, 0, 1):
+                p.drawLine(QPointF(tx + sgn * h * 0.1, ty + h * 0.05),
+                           QPointF(tx + sgn * h * (0.2 + 0.02 * k), ty + h * (0.28 + 0.06 * abs(k))))
         p.restore()
 
     def _draw_desk(self, p, working):
@@ -971,16 +1139,8 @@ class Meow(QWidget):
             self.pet.save()
 
     def _care_check(self):
-        """Every 20 seconds: say something if she is hungry or tired."""
-        now = time.time()
-        if now - self._last_hungry_note < 300 or self.busy:
-            return
-        if self.pet.hunger < 25:
-            self._last_hungry_note = now
-            self.remark("My tummy is rumbling... could I have something to eat? (Feed button, or the shop)", 9000)
-        elif self.pet.happy < 25:
-            self._last_hungry_note = now
-            self.remark("I feel a bit lonely... can we play or can you pet me?", 9000)
+        """Hunger and loneliness show up on her face and in a thought bubble (no text), so just refresh it."""
+        self.sprite.thought = self.sprite._thought_kind()
 
     def feed_menu(self, pos=None):
         menu = QMenu(self)
@@ -1022,8 +1182,8 @@ class Meow(QWidget):
     def open_game(self):
         self._game = GameDialog(RIG)
         self._game.finished_with.connect(self._game_done)
-        self.sprite._timer.setInterval(120)             # keep the game smooth: she animates slowly meanwhile
-        self._game.finished.connect(lambda *_: self.sprite._timer.setInterval(33))
+        self.sprite.throttle = True                     # keep the game smooth: she animates slowly meanwhile
+        self._game.finished.connect(lambda *_: setattr(self.sprite, "throttle", False))
         self._game.show()
         self._game.field.setFocus()
 

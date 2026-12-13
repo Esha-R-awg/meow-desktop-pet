@@ -13,6 +13,57 @@ def _shown(s, item):
     return s.pet is not None and item in s.pet.shown
 
 
+def _leaf(p, bx, by, angle, length, width, color="#7ed6a0"):
+    """One leaf on a short stem, growing out of (bx, by). angle 0 = straight up, in degrees."""
+    p.save()
+    p.translate(bx, by)
+    p.rotate(angle)
+    dark = QColor(color).darker(140)
+    p.setPen(QPen(dark, max(1.2, width * 0.12), Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(0, 0), QPointF(0, -length * 0.35))                 # stem
+    leaf = QPainterPath(QPointF(0, -length * 0.3))
+    leaf.cubicTo(width, -length * 0.5, width * 0.9, -length * 0.9, 0, -length)
+    leaf.cubicTo(-width * 0.9, -length * 0.9, -width, -length * 0.5, 0, -length * 0.3)
+    p.setBrush(QColor(color))
+    p.drawPath(leaf)
+    p.setPen(QPen(dark.lighter(130), max(1.0, width * 0.08), Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(0, -length * 0.32), QPointF(0, -length * 0.92))   # midrib
+    p.restore()
+
+
+def _pot(p, x, top, w, h, sway_leaves, leaf_len, t=0.0):
+    """A terracotta pot with a rim and soil. The leaves grow out of the soil, in front of the back rim."""
+    rim_h = h * 0.22
+    body = QPainterPath(QPointF(x - w * 0.46, top + rim_h))
+    body.lineTo(x + w * 0.46, top + rim_h)
+    body.lineTo(x + w * 0.34, top + h)
+    body.quadTo(x, top + h + h * 0.08, x - w * 0.34, top + h)
+    body.closeSubpath()
+    soil_y = top + rim_h * 0.5
+    # back of the rim and the soil first, so the leaves can stand in the soil
+    p.setPen(QPen(QColor("#a45f3b"), 1.5))
+    p.setBrush(QColor("#c9784d"))
+    p.drawRoundedRect(QRectF(x - w * 0.5, top, w, rim_h), rim_h * 0.4, rim_h * 0.4)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#6b4630"))
+    p.drawEllipse(QPointF(x, soil_y), w * 0.4, rim_h * 0.32)
+    for ang, ln, wd, col in sway_leaves:
+        _leaf(p, x + ang * 0.0, soil_y, ang + math.sin(t * 1.2 + ang) * 1.5, leaf_len * ln, leaf_len * wd, col)
+    # then the front of the pot over the bottom of the stems
+    grad = QLinearGradient(x - w * 0.5, 0, x + w * 0.5, 0)
+    grad.setColorAt(0, QColor("#d98a5e"))
+    grad.setColorAt(0.45, QColor("#e9a074"))
+    grad.setColorAt(1, QColor("#c4764b"))
+    p.setPen(QPen(QColor("#a45f3b"), 1.5))
+    p.setBrush(grad)
+    p.drawPath(body)
+    p.drawRoundedRect(QRectF(x - w * 0.5, top + rim_h * 0.55, w, rim_h * 0.75), rim_h * 0.3, rim_h * 0.3)
+
+
+LEAVES = ((-42, 0.82, 0.17, "#6fcf97"), (-16, 1.0, 0.18, "#7ed6a0"), (14, 0.96, 0.18, "#86dcaa"),
+          (40, 0.78, 0.17, "#6fcf97"), (0, 0.68, 0.15, "#9be5b8"))
+
+
 def draw_wall(p, s):
     """Curtains, shelf, photo frame and the things you bought for the wall."""
     W, H = s.W, s.H
@@ -73,14 +124,8 @@ def draw_wall(p, s):
         p.setBrush(QColor(color))
         p.drawRect(QRectF(bx, sy - bh * H, bw * W, bh * H))
         bx += bw * W + 1.5
-    px = sx0 + 0.105 * W                    # little plant
-    p.setPen(QPen(QColor("#a45f3b"), 1.5))
-    p.setBrush(QColor("#e09a6d"))
-    p.drawRoundedRect(QRectF(px, sy - 0.05 * H, 0.032 * W, 0.05 * H), 3, 3)
-    p.setPen(QPen(QColor("#4f9d6b"), 1.5))
-    p.setBrush(QColor("#7ed6a0"))
-    for dx, dy in ((-0.004, -0.085), (0.016, -0.1), (0.034, -0.082)):
-        p.drawEllipse(QPointF(px + dx * W + 0.008 * W, sy + dy * H), 0.008 * W, 0.028 * H)
+    px = sx0 + 0.121 * W                    # little plant, standing on the shelf
+    _pot(p, px, sy - 0.062 * H, 0.04 * W, 0.062 * H, LEAVES, 0.1 * H, s.clock)
     if _shown(s, "bowl"):
         cx, cy, r = sx1 - 0.045 * W, sy - 0.055 * H, 0.04 * H + 0.012 * W
         p.setPen(QPen(QColor("#8fc7e8"), 2))
@@ -179,23 +224,7 @@ def draw_floor(p, s):
 
     # plant
     if _shown(s, "plant"):
-        x, y = 0.515 * W, s.feet_y - 0.02 * ch
-        p.setPen(QPen(QColor("#4f9d6b"), 2))
-        p.setBrush(QColor("#7ed6a0"))
-        for ang in (-40, -15, 12, 38):
-            p.save()
-            p.translate(x, y - 0.09 * ch)
-            p.rotate(ang + math.sin(s.clock * 1.2 + ang) * 2)
-            p.drawEllipse(QPointF(0, -0.09 * ch), 0.032 * ch, 0.1 * ch)
-            p.restore()
-        p.setPen(QPen(QColor("#a45f3b"), 2))
-        p.setBrush(QColor("#e09a6d"))
-        pot = QPainterPath(QPointF(x - 0.06 * ch, y - 0.1 * ch))
-        pot.lineTo(x + 0.06 * ch, y - 0.1 * ch)
-        pot.lineTo(x + 0.045 * ch, y)
-        pot.lineTo(x - 0.045 * ch, y)
-        pot.closeSubpath()
-        p.drawPath(pot)
+        _pot(p, 0.515 * W, s.feet_y - 0.15 * ch, 0.14 * ch, 0.15 * ch, LEAVES, 0.34 * ch, s.clock)
 
     # food bowl (click it to feed her). Kibble shows how full her tummy is.
     bx, by = 0.585 * W, s.feet_y + 0.005 * ch
