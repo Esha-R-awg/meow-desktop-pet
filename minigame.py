@@ -8,7 +8,7 @@ import math
 import random
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
@@ -45,10 +45,36 @@ class Field(QWidget):
                     for k, names in (("happy", CAT_PARTS_HAPPY), ("normal", CAT_PARTS_NORMAL),
                                      ("yuck", CAT_PARTS_YUCK))}
         self.cat_w = self.pix["normal"].width() * 0.55         # catching width (the body)
+        self.setAttribute(Qt.WA_OpaquePaintEvent)
+        self._bg = None
         self.reset()
+        self._clock = QElapsedTimer()
+        self._clock.start()
         self.timer = QTimer(self)
-        self.timer.timeout.connect(lambda: self.step(1 / 40))
-        self.timer.start(25)
+        self.timer.setTimerType(Qt.PreciseTimer)
+        self.timer.timeout.connect(self._frame)
+        self.timer.start(16)
+
+    def _frame(self):
+        """Real elapsed time, so the game never runs in slow motion if a frame is late."""
+        dt = min(0.05, self._clock.restart() / 1000.0)
+        self.step(dt)
+
+    def _background(self):
+        if self._bg is None:
+            bg = QPixmap(W, H)
+            q = QPainter(bg)
+            q.fillRect(bg.rect(), QColor("#2a1f45"))
+            q.setPen(Qt.NoPen)
+            q.setBrush(QColor(255, 255, 255, 120))
+            for i in range(26):
+                r = random.Random(i)
+                q.drawEllipse(QPointF(r.uniform(5, W - 5), r.uniform(5, H - 90)), 1.5, 1.5)
+            q.setBrush(QColor("#3b2d5c"))
+            q.drawRect(QRectF(0, H - 36, W, 36))
+            q.end()
+            self._bg = bg
+        return self._bg
 
     # ---- state --------------------------------------------------------------
     def reset(self):
@@ -180,15 +206,7 @@ class Field(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        # night sky and floor
-        p.fillRect(self.rect(), QColor("#2a1f45"))
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(255, 255, 255, 120))
-        for i in range(26):
-            r = random.Random(i)
-            p.drawEllipse(QPointF(r.uniform(5, W - 5), r.uniform(5, H - 90)), 1.5, 1.5)
-        p.setBrush(QColor("#3b2d5c"))
-        p.drawRect(QRectF(0, H - 36, W, 36))
+        p.drawPixmap(0, 0, self._background())          # night sky and floor (drawn once, then reused)
         for it in self.items:
             self._fish(p, it)
         pix = self.pix[self.face]

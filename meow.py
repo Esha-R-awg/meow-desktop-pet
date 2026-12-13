@@ -203,9 +203,9 @@ class Sprite(QWidget):
         self.auto_timer = QTimer(self)
         self.auto_timer.setSingleShot(True)
         self.auto_timer.timeout.connect(self._on_timer)
-        timer = QTimer(self)
-        timer.timeout.connect(self._tick)
-        timer.start(33)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start(33)
         self._apply_size()
         self._check_rig()
 
@@ -1022,6 +1022,8 @@ class Meow(QWidget):
     def open_game(self):
         self._game = GameDialog(RIG)
         self._game.finished_with.connect(self._game_done)
+        self.sprite._timer.setInterval(120)             # keep the game smooth: she animates slowly meanwhile
+        self._game.finished.connect(lambda *_: self.sprite._timer.setInterval(33))
         self._game.show()
         self._game.field.setFocus()
 
@@ -1229,7 +1231,7 @@ class Meow(QWidget):
         on = not self.sprite.home
         right, bottom = self.x() + self.width(), self.y() + self.height()
         self.sprite.set_home(on)
-        self.sprite.go("idle")
+        self.sprite.go("work" if self.busy else "idle")
         self._sync_panels()
         self._place_reply()
         self.layout().activate()
