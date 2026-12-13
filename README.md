@@ -6,8 +6,8 @@
 
 <p align="center">
   <b>A kitten that lives on your desktop, does your chores, and needs snacks.</b><br>
-  Tell her what to do in plain English. She opens apps, plays your music, reads your PDFs and edits your Word and Excel files.
-  Then she goes back to napping on her cushion.
+  Tell it what to do in plain English. It opens apps, plays your music, reads your PDFs and edits your Word and Excel files.
+  Then it goes back to napping on its cushion.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/home.png" alt="Meow in her home: a furnished room with a window, shelf, rug, laptop desk and a yarn ball" width="640">
+  <img src="docs/home.png" alt="Meow in its home: a furnished room with a window, shelf, rug, laptop desk and a yarn ball" width="640">
 </p>
 
 ---
@@ -29,45 +29,45 @@
 | | |
 |---|---|
 | 🧠 **Private brain** | Runs on a local model through [Ollama](https://ollama.com). Your files and chats never leave your computer. |
-| 🛠️ **Real tools** | PDFs with page numbers, Word and Excel, Spotify, YouTube, apps, volume. She does things, not just chat. |
-| 🐾 **A real pet** | Mood, tummy and energy bars. Feed her, play with her, buy her a crown. |
+| 🛠️ **Real tools** | PDFs with page numbers, Word and Excel, Spotify, YouTube, apps, volume. It does things, not just chat. |
+| 🐾 **A real pet** | Mood, tummy and energy bars. Feed it, play with it, buy it a crown. |
 | 🎮 **A game inside** | Catch falling fish in *Fish Catch* to earn coins for the shop. |
 | 🏠 **A home to decorate** | Fairy lights, a goldfish bowl, a lamp, a clock, a plant, a star poster. |
 | 🔒 **Asks before risky things** | Editing a file or opening a site after reading a document needs your Yes. |
 
 ---
 
-## 🏠 Her home
+## 🏠 Meow's home
 
-Press **Ctrl+H** (or right-click her > *Home view*) to open her home.
+Press **Ctrl+H** (or right-click it > *Home view*) to open its home.
 
 <table>
 <tr>
-<td align="center"><img src="docs/working.png" width="300"><br><b>Working</b><br>She walks to the laptop, puts on her specs and types while the model thinks.</td>
-<td align="center"><img src="docs/sleep.png" width="300"><br><b>Napping</b><br>Hide the chat and she does her own thing: sleep, play with the yarn, or just sit.</td>
+<td align="center"><img src="docs/working.png" width="300"><br><b>Working</b><br>It walks to the laptop, puts on its specs and types while the model thinks.</td>
+<td align="center"><img src="docs/sleep.png" width="300"><br><b>Napping</b><br>Hide the chat and it does its own thing: sleep, play with the yarn, or just sit.</td>
 </tr>
 </table>
 
-- **Click the yarn** and she chases it. Sometimes she finds a coin underneath.
-- **Click the food bowl** to feed her. The kibble level shows how full her tummy is.
+- **Click the yarn** and it chases the yarn. Sometimes it finds a coin underneath.
+- **Click the food bowl** to feed it. The kibble level shows how full its tummy is.
 - **Day and night**: the window shows the real time of day, and the lamp glows after dark.
-- She naps more when her energy is low and plays less. Nothing bad ever happens if you are away: she just gets a little hungry.
+- It naps more when its energy is low and plays less. Nothing bad ever happens if you are away: it just gets a little hungry.
 
-## 🍣 Taking care of her
+## 🍣 Taking care of Meow
 
 | Bar | Goes up when | Goes down when |
 |-----|--------------|----------------|
-| ❤️ **Mood** | you pet her, play, feed her, win games | time passes, or she is very hungry |
-| 🍖 **Tummy** | you feed her | time passes |
-| ⚡ **Energy** | she sleeps | she is awake |
+| ❤️ **Mood** | you pet it, play, feed it, win games | time passes, or it is very hungry |
+| 🍖 **Tummy** | you feed it | time passes |
+| ⚡ **Energy** | it sleeps | it is awake |
 
 **Earning coins 🪙**
 
-- Finish a task for her: **+2**
-- A daily gift the first time you start her each day: **+5**
+- Finish a task for it: **+2**
+- A daily gift the first time you start it each day: **+5**
 - Win **Fish Catch**: coins equal to half your score
-- Play with the yarn, and now and then she finds one
-- Levelling up (she gains XP from everything above): **+5 bonus**
+- Play with the yarn, and now and then it finds one
+- Levelling up (it gains XP from everything above): **+5 bonus**
 
 ## 🛍️ The shop
 
@@ -91,7 +91,7 @@ Press **Play**. You have 30 seconds.
 
 - Move the mouse (or use ← →) to catch fish.
 - 🟡 gold fish are worth **3**.
-- 🟢 green fish are rotten: **-2** and she makes a face.
+- 🟢 green fish are rotten: **-2** and it makes a face.
 - Catch fish in a row to build a **combo** (up to x3).
 - It gets faster as time runs out.
 
@@ -102,48 +102,48 @@ Press **Play**. You have 30 seconds.
 
 ---
 
-## 💬 What she can do for you
+## 💬 What Meow can do for you
 
-Type any of these into her chat bubble:
+Type any of these into its chat bubble:
 
 ```text
 play Fake Love on Spotify
 search YouTube for lo-fi study music
 open notepad
-what does chapter 3 of my networks pdf say about TCP? (she cites page numbers)
+what does chapter 3 of my networks pdf say about TCP? (it cites page numbers)
 summarise the file report.docx
 add a row to budget.xlsx: Rent, 5000
 pause the music / volume up
 ```
 
 <details>
-<summary><b>Everything she can do</b></summary>
+<summary><b>Everything Meow can do</b></summary>
 
 - **PDF Q&A.** Finds the file on any drive, searches its pages and answers with page numbers.
 - **Word and Excel.** Read, create and (after you confirm) edit files. Edits always make a backup first.
 - **Spotify and YouTube.** Play a song or search a video, pause, skip, change the volume.
 - **Apps and websites.** Open programs and sites.
 - **Notes and files.** Find files, keep quick notes.
-- **Every action is logged** in `actions.log` so you can see what she did.
+- **Every action is logged** in `actions.log` so you can see what it did.
 
 </details>
 
-## 🧠 She remembers you
+## 🧠 Meow remembers you
 
-- Say **"my name is Esha"** or **"call me Esha"** and she will use it.
-- Say **"remember that my exam is on Friday"** and she keeps it.
+- Say **"my name is Esha"** or **"call me Esha"** and it will use it.
+- Say **"remember that my exam is on Friday"** and it keeps it.
 - Say **"forget everything"** and it is gone.
 - Pick a **personality** in the right-click menu: *Sweet, Sassy, Calm* or *Hyper*.
 
-Her memory lives in a small file on your computer (`~/.meow/pet.json`). Nothing is uploaded.
+Its memory lives in a small file on your computer (`~/.meow/pet.json`). Nothing is uploaded.
 
 ## 👀 Screen awareness (optional, off by default)
 
-Turn it on from the right-click menu. She will comment on what you are doing:
+Turn it on from the right-click menu. It will comment on what you are doing:
 a happy swish when you open YouTube, a cheer when you start coding, a reminder to stretch after
 50 minutes in the same app, and a sleepy "it is really late" in the middle of the night.
 
-**How it works, and why it is private:** she only reads the **title of the window you are using**,
+**How it works, and why it is private:** it only reads the **title of the window you are using**,
 for example "Lo-fi beats - YouTube". No screenshots. No window contents. Nothing is saved or sent anywhere.
 Turn it off in the same menu at any time.
 
@@ -163,14 +163,14 @@ python -m venv venv
 venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# 3. download her brain (one time, about 2 GB)
+# 3. download its brain (one time, about 2 GB)
 ollama pull qwen2.5:3b
 
 # 4. run!
 python meow.py
 ```
 
-Press **Ctrl+H** for her home. If she says *"I could not reach my brain"*, start Ollama first.
+Press **Ctrl+H** for its home. If it says *"I could not reach my brain"*, start Ollama first.
 For smarter tool choices on a stronger laptop try `$env:ASSISTANT_MODEL="qwen2.5:7b"`.
 
 <details>
@@ -183,14 +183,14 @@ For smarter tool choices on a stronger laptop try `$env:ASSISTANT_MODEL="qwen2.5
 
 ## 🎮 Controls
 
-| Do this | And she will |
+| Do this | And Meow will |
 |---------|--------------|
-| Click her | show or hide the chat |
-| Double-click her | purr (pets her, +mood) |
-| Drag her | move around your screen |
+| Click it | show or hide the chat |
+| Double-click it | purr (pets it, +mood) |
+| Drag it | move around your screen |
 | Click the yarn | chase it |
 | Click the bowl | open the food menu |
-| **Ctrl+H** | open or close her home |
+| **Ctrl+H** | open or close its home |
 | Right-click | care, shop, outfit, personality, screen awareness, colours, size, quit |
 | Esc | hide the chat |
 | `exit` or **Ctrl+Q** | quit |
@@ -216,14 +216,14 @@ Risky actions go through `safety.py`, which asks you first.
 
 | File | What it does |
 |------|--------------|
-| `meow.py` | the floating pet, her home and the status bar |
+| `meow.py` | the floating pet, its home and the status bar |
 | `pet.py` | mood, coins, shop items, memory and personalities |
 | `shop.py` | the shop window |
 | `minigame.py` | Fish Catch |
 | `home_decor.py` | everything that furnishes the room |
 | `awareness.py` | optional window-title reactions |
 | `assistant.py` | the agent loop and system prompt |
-| `tools.py` | the tools she can use |
+| `tools.py` | the tools it can use |
 | `pdf_tools.py` | PDF index, search and answers |
 | `office_tools.py` | Word, Excel, file finder, notes |
 | `safety.py` | Yes/No confirmations for risky actions |
@@ -235,18 +235,18 @@ Risky actions go through `safety.py`, which asks you first.
 
 ## 🎨 The art
 
-Meow, her outfits, her home and the banner are **original artwork drawn in code** (see `art/`) and covered by the
+Meow, its outfits, its home and the banner are **original artwork drawn in code** (see `art/`) and covered by the
 same MIT license as the code. The kitten is saved as separate parts in `assets/rig/`, which the app moves
-so she blinks, swishes her tail and twitches her ears. To rebuild the images:
+so it blinks, swishes its tail and twitches its ears. To rebuild the images:
 `pip install cairosvg pillow` then `python art/build_assets.py`.
 
 ## ⚠️ Known limits
 
 - Windows only for now.
 - PDF search uses keyword relevance rather than embeddings, and scanned PDFs need OCR.
-- Spotify playback cannot be verified: she sends the track to Spotify but cannot confirm it started.
+- Spotify playback cannot be verified: it sends the track to Spotify but cannot confirm it started.
 - Small local models sometimes pick the wrong tool, and replies are slow on a CPU-only laptop.
-- File contents are untrusted input. Do not point her at documents you do not trust.
+- File contents are untrusted input. Do not point it at documents you do not trust.
 
 ## 🗺️ Roadmap
 
