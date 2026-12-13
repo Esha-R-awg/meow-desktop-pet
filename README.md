@@ -19,8 +19,22 @@
 </p>
 
 <p align="center">
-  <img src="docs/home.png" alt="Meow in its home: a furnished room with a window, shelf, rug, laptop desk and a yarn ball" width="640">
+  <b>Meow is a local AI desktop pet assistant for Windows</b>, built with Python, PySide6 and Ollama.
+  Chat with a kitten that controls your PC, answers questions about your PDFs and plays with you in its own cozy room.
+  No cloud, no API keys.
 </p>
+
+<p align="center">
+  <a href="#-quick-start"><b>Get started</b></a> ·
+  <a href="https://github.com/Esha-R-awg/meow-desktop-pet/releases"><b>Download for Windows</b></a> ·
+  <a href="#-what-meow-can-do-for-you"><b>What it can do</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Meow the desktop kitten: purring, hungry with a thought bubble, working at the laptop and sleeping on its cushion" width="640">
+</p>
+
+<p align="center"><sub>If you like it, a ⭐ on the repo helps other people find it.</sub></p>
 
 ---
 
@@ -167,12 +181,14 @@ Turn it off in the same menu at any time.
 
 ## 🚀 Quick start
 
-> You need Windows, [Python 3.10+](https://www.python.org/downloads/) and [Ollama](https://ollama.com/download).
+> **Just want to use it?** Download `Meow-windows.zip` from [Releases](https://github.com/Esha-R-awg/meow-desktop-pet/releases), unzip it, install [Ollama](https://ollama.com/download) and open `Meow.exe`. Meow will offer to download its brain.
+>
+> **Want to run from source?** You need Windows, [Python 3.10+](https://www.python.org/downloads/) and [Ollama](https://ollama.com/download).
 
 ```powershell
 # 1. get the code
-git clone https://github.com/Esha-R-awg/meow-assistant.git
-cd meow-assistant
+git clone https://github.com/Esha-R-awg/meow-desktop-pet.git
+cd meow-desktop-pet
 
 # 2. install
 python -m venv venv

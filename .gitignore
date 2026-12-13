@@ -10,3 +10,4 @@ actions.log
 build/
 dist/
 *.spec
+launch/
