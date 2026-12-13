@@ -7,3 +7,6 @@ file_index.json
 actions.log
 .env
 .vscode/
+build/
+dist/
+*.spec

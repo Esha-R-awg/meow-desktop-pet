@@ -38,8 +38,8 @@ def defs():
         '<linearGradient id="earin" x1="0" y1="0" x2="1" y2="1">'
         '<stop offset="0" stop-color="#ffcad8"/><stop offset="1" stop-color="#ff98b6"/></linearGradient>'
         '<linearGradient id="iris" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0" stop-color="#a8552a"/><stop offset=".45" stop-color="#ee9a40"/>'
-        '<stop offset="1" stop-color="#ffe08c"/></linearGradient>'
+        '<stop offset="0" stop-color="#c8703c"/><stop offset=".4" stop-color="#f6a94e"/>'
+        '<stop offset="1" stop-color="#ffe7a3"/></linearGradient>'
         '<radialGradient id="blush"><stop offset="0" stop-color="#ff7fa6" stop-opacity=".85"/>'
         '<stop offset="1" stop-color="#ff7fa6" stop-opacity="0"/></radialGradient>'
         f'<clipPath id="headclip"><path d="{HEAD}"/></clipPath>'
@@ -118,9 +118,13 @@ def ear(side):
     return f"<g {MIRROR}>{group}</g>" if side == "r" else f"<g>{group}</g>"
 
 
+AHOGE = "M296 158 C282 112 318 92 340 106 C322 108 316 128 330 150Z"
+
+
 def head_shape(with_ears=True):
     """Ears, head, cheek fluff, shading, forehead stripes, blush, nose and whiskers."""
     ears = ear("l") + ear("r") if with_ears else ""
+    tuft = _outlined([AHOGE], "url(#peach)", 8)
     # outline pass for head + both cheek tufts, then the fills
     outline = (f'<path d="{HEAD}" fill="{OL}" stroke="{OL}" stroke-width="10" stroke-linejoin="round"/>'
                f'<path d="{TUFT}" fill="{OL}" stroke="{OL}" stroke-width="10" stroke-linejoin="round"/>'
@@ -134,51 +138,51 @@ def head_shape(with_ears=True):
         '<path d="M84 262 C92 190 150 146 246 146 C258 190 226 232 170 240 C140 246 110 256 84 262Z" '
         'fill="url(#peach)" opacity=".95"/>'
         # shadow along the chin and a soft light on the brow
-        f'<path d="{crescent}" fill="{SHADE}" fill-rule="evenodd" opacity=".6"/>'
-        '<ellipse cx="330" cy="198" rx="110" ry="22" fill="#ffffff" opacity=".28"/>'
+        f'<path d="{crescent}" fill="{SHADE}" fill-rule="evenodd" opacity=".38"/>'
+        ''
         "</g>"
-        '<path d="M118 262 Q140 204 210 176" fill="none" stroke="#fff" stroke-width="8" '
-        'stroke-linecap="round" opacity=".75"/>'
-        f'<path d="M272 172 Q276 196 272 212 M300 164 Q304 196 300 224 M328 172 Q324 196 328 212" '
-        'fill="none" stroke="#f3b48c" stroke-width="10" stroke-linecap="round"/>'
+        f'<path d="M276 178 Q279 194 276 206 M300 172 Q303 194 300 214 M324 178 Q321 194 324 206" '
+        'fill="none" stroke="#f3b48c" stroke-width="8" stroke-linecap="round"/>'
     )
     cheeks = ""
     for cx in (130, 470):
         cheeks += (f'<ellipse cx="{cx}" cy="436" rx="46" ry="26" fill="url(#blush)"/>'
                    f'<path d="M{cx - 20} 440 L{cx - 12} 424 M{cx - 4} 442 L{cx + 4} 426 M{cx + 12} 440 L{cx + 20} 424" '
                    'stroke="#ff6f95" stroke-width="4" stroke-linecap="round" opacity=".6"/>')
-    nose = ('<path d="M289 412 Q300 405 311 412 Q307 424 300 427 Q293 424 289 412Z" fill="#ff8fb0" '
+    nose = ('<path d="M291 413 Q300 407 309 413 Q306 422 300 425 Q294 422 291 413Z" fill="#ff8fb0" '
             'stroke="#d9617f" stroke-width="3" stroke-linejoin="round"/>'
             '<ellipse cx="297" cy="411" rx="4" ry="2" fill="#fff" opacity=".8"/>')
     whiskers = (f'<g stroke="#b9a2c8" stroke-width="4" stroke-linecap="round" fill="none">'
                 '<path d="M80 408 L34 396 M80 428 L30 434"/>'
                 '<path d="M520 408 L566 396 M520 428 L570 434"/></g>')
-    return ears + outline + fills + shading + cheeks + nose + whiskers
+    return ears + tuft + outline + fills + shading + cheeks + nose + whiskers
 
 
 # ---------------------------------------------------------------------- face
-def _eye_open(cx, ry=58, pupil=(26, 30), look=(0, 0), flick=1, wide=False):
+def _eye_open(cx, ry=60, pupil=(22, 27), look=(0, 0), flick=1, wide=False):
     cy = EYE_Y
     lx, ly = look
+    rx = 52
     out = (
-        f'<ellipse cx="{cx}" cy="{cy}" rx="50" ry="{ry}" fill="{EYE_INK}"/>'
-        f'<ellipse cx="{cx}" cy="{cy}" rx="46" ry="{ry - 4}" fill="url(#iris)"/>'
-        f'<clipPath id="e{cx}"><ellipse cx="{cx}" cy="{cy}" rx="46" ry="{ry - 4}"/></clipPath>'
+        f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{EYE_INK}"/>'
+        f'<ellipse cx="{cx}" cy="{cy + 1}" rx="{rx - 5}" ry="{ry - 5}" fill="url(#iris)"/>'
+        f'<clipPath id="e{cx}"><ellipse cx="{cx}" cy="{cy + 1}" rx="{rx - 5}" ry="{ry - 5}"/></clipPath>'
         f'<g clip-path="url(#e{cx})">'
-        f'<ellipse cx="{cx}" cy="{cy - ry + 10}" rx="52" ry="24" fill="#5a2a22" opacity=".55"/>'
-        f'<ellipse cx="{cx + lx}" cy="{cy + 6 + ly}" rx="{pupil[0]}" ry="{pupil[1]}" fill="#2a1424"/>'
-        f'<ellipse cx="{cx + lx}" cy="{cy + 28 + ly}" rx="22" ry="12" fill="#ffd15a" opacity=".55"/>'
+        # soft shade under the lid, then a warm glow at the bottom
+        f'<ellipse cx="{cx}" cy="{cy - ry + 8}" rx="56" ry="20" fill="#9a4b2a" opacity=".35"/>'
+        f'<ellipse cx="{cx + lx}" cy="{cy + 5 + ly}" rx="{pupil[0]}" ry="{pupil[1]}" fill="#3a1c34"/>'
+        f'<ellipse cx="{cx + lx}" cy="{cy + 5 + ly}" rx="{pupil[0] - 7}" ry="{pupil[1] - 7}" fill="#5a2c4c" opacity=".7"/>'
+        f'<ellipse cx="{cx + lx * .6}" cy="{cy + 30 + ly * .6}" rx="26" ry="14" fill="#fff2b8" opacity=".75"/>'
         "</g>"
-        f'<circle cx="{cx - 15 + lx * .5}" cy="{cy - 20 + ly * .5}" r="{19 if wide else 17}" fill="#fff"/>'
-        f'<circle cx="{cx + 17 + lx * .5}" cy="{cy + 22 + ly * .5}" r="8" fill="#fff" opacity=".95"/>'
-        f'<circle cx="{cx + 22 + lx * .5}" cy="{cy - 6 + ly * .5}" r="4" fill="#fff" opacity=".8"/>'
-        f'<path d="M{cx - 48} {cy - 8} A48 {ry - 2} 0 0 1 {cx + 48} {cy - 8}" fill="none" '
-        f'stroke="{EYE_INK}" stroke-width="8" stroke-linecap="round"/>'
+        # three sparkles: big top-left, medium bottom-right, tiny star
+        f'<ellipse cx="{cx - 16 + lx * .5}" cy="{cy - 22 + ly * .5}" rx="{21 if wide else 19}" ry="{22 if wide else 20}" fill="#fff"/>'
+        f'<circle cx="{cx + 20 + lx * .5}" cy="{cy + 24 + ly * .5}" r="9" fill="#fff"/>'
+        f'<circle cx="{cx + 25 + lx * .5}" cy="{cy - 2 + ly * .5}" r="4.5" fill="#fff" opacity=".9"/>'
+        f'<circle cx="{cx - 28 + lx * .5}" cy="{cy + 18 + ly * .5}" r="3.5" fill="#fff" opacity=".8"/>'
     )
-    # little lash flick on the outer corner
-    out_x = cx - 48 if cx < 300 else cx + 48
+    out_x = cx - rx + 2 if cx < 300 else cx + rx - 2
     sign = -1 if cx < 300 else 1
-    out += (f'<path d="M{out_x} {cy - 8} L{out_x + sign * 16} {cy - 18}" stroke="{EYE_INK}" '
+    out += (f'<path d="M{out_x} {cy - 10} L{out_x + sign * 15} {cy - 22}" stroke="{EYE_INK}" '
             'stroke-width="7" stroke-linecap="round"/>')
     return out
 
@@ -302,6 +306,60 @@ def icon_svg():
             + head_shape() + face("idle") + collar() + "</svg>")
 
 
+
+# ------------------------------------------------------------------ accessories
+def acc_bow():
+    loops = ["M440 176 C420 140 392 150 396 184 C400 212 424 206 440 190Z",
+             "M440 190 C470 168 500 176 494 208 C488 236 458 218 440 196Z"]
+    return (_outlined(loops, "#ff7fae", 9)
+            + '<path d="M404 168 Q410 180 406 194 M486 186 Q480 198 484 212" stroke="#ffc2d8" stroke-width="6" '
+              'stroke-linecap="round" fill="none"/>'
+            + f'<circle cx="441" cy="190" r="17" fill="{OL}"/><circle cx="441" cy="190" r="12" fill="#ff5c95"/>'
+            + '<circle cx="437" cy="185" r="4" fill="#ffd0e0"/>')
+
+
+def acc_crown():
+    d = "M236 160 L246 108 L272 138 L300 92 L328 138 L354 108 L364 160 Q300 176 236 160Z"
+    return (_outlined([d], "#ffd54f", 9)
+            + '<path d="M246 148 Q300 164 354 148" stroke="#f2a900" stroke-width="6" fill="none" stroke-linecap="round"/>'
+            + '<circle cx="300" cy="136" r="9" fill="#ff6fa5" stroke="#d63384" stroke-width="3"/>'
+            + '<circle cx="262" cy="144" r="6" fill="#7fd6ff" stroke="#3f9fd0" stroke-width="3"/>'
+            + '<circle cx="338" cy="144" r="6" fill="#a6f0c6" stroke="#3fb078" stroke-width="3"/>'
+            + '<path d="M254 128 L258 118" stroke="#fff6c8" stroke-width="5" stroke-linecap="round"/>')
+
+
+def acc_flower():
+    out = ""
+    for i in range(5):
+        a = i * 72 - 90
+        import math as _m
+        cx, cy = 158 + 24 * _m.cos(_m.radians(a)), 214 + 24 * _m.sin(_m.radians(a))
+        out += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="19" fill="{OL}"/>'
+    for i in range(5):
+        a = i * 72 - 90
+        import math as _m
+        cx, cy = 158 + 24 * _m.cos(_m.radians(a)), 214 + 24 * _m.sin(_m.radians(a))
+        out += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="15" fill="#ff9ec0"/>'
+    return out + f'<circle cx="158" cy="214" r="15" fill="{OL}"/><circle cx="158" cy="214" r="11" fill="#ffe36a"/>'
+
+
+def acc_hat():
+    d = "M262 166 L322 52 L372 150 Q316 172 262 166Z"
+    stripes = ('<path d="M272 148 L306 86 M298 154 L330 96 M326 156 L346 122" stroke="#fff" stroke-width="9" '
+               'stroke-linecap="round" opacity=".85" clip-path="url(#hatclip)"/>')
+    return (f'<clipPath id="hatclip"><path d="{d}"/></clipPath>'
+            + _outlined([d], "#8fd0ff", 9) + stripes
+            + f'<circle cx="322" cy="50" r="16" fill="{OL}"/><circle cx="322" cy="50" r="12" fill="#ffd54f"/>')
+
+
+def acc_scarf():
+    band = "M186 492 Q300 556 414 492 L424 528 Q300 600 176 528Z"
+    tail_ = "M380 546 L430 556 L444 650 L396 652Z"
+    return (_outlined([band, tail_], "#ff6b6b", 9)
+            + '<path d="M214 520 Q300 572 388 518" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" opacity=".8"/>'
+            + '<path d="M392 580 L438 590 M394 614 L440 624" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".8"/>')
+
+
 def part_svg(inner):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">'
             + defs() + inner + "</svg>")
@@ -327,6 +385,11 @@ def parts():
         "glasses": glasses(),
         "hearts": happy_extras(),
         "zzz": zzz(),
+        "acc_bow": acc_bow(),
+        "acc_crown": acc_crown(),
+        "acc_flower": acc_flower(),
+        "acc_hat": acc_hat(),
+        "acc_scarf": acc_scarf(),
     }
 
 

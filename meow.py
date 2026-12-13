@@ -12,7 +12,8 @@ Controls
   double-click ...... pet her
   click the yarn .... throw it, she chases it (home view)
   Ctrl+H ............ show / hide her home (cushion, laptop desk, yarn ball)
-  right-click ....... menu (home, colours, size, hide, quit)
+  home view buttons . Feed, Pet, Shop and Play (fish-catching game); the bowl feeds her too
+  right-click ....... menu (care, shop, outfits, personality, screen awareness, colours, size, quit)
   Esc ............... hide the chat bubbles
   type exit / quit .. close Meow (also Ctrl+Q, or Ctrl+C in the terminal)
 """
@@ -31,8 +32,13 @@ from PySide6.QtGui import (QAction, QActionGroup, QColor, QFont, QFontMetrics, Q
 from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLineEdit, QMenu,
                                QPushButton, QSystemTrayIcon, QTextEdit, QVBoxLayout, QWidget)
 
+import awareness
+import pet as petmod
 import safety
 from assistant import SYSTEM_PROMPT, run_agent, trim
+from home_decor import draw_floor, draw_wall
+from minigame import GameDialog
+from shop import ShopDialog
 
 # ----------------------------------------------------------------------------
 # Settings you can change
@@ -46,7 +52,8 @@ SIZES = {"Tiny": 110, "Small": 150, "Medium": 200, "Large": 300}   # cat height 
 DEFAULT_SIZE = "Small"      # right-click the cat > Size to change it (it is remembered)
 BOB = 5                     # how far she floats up and down
 PARTS = ["tail", "body", "collar", "ear_l", "ear_r", "head", "eyes_open", "eyes_focus", "eyes_wide",
-         "eyes_happy", "eyes_closed", "mouth_w", "mouth_open", "mouth_o", "glasses", "hearts", "zzz"]
+         "eyes_happy", "eyes_closed", "mouth_w", "mouth_open", "mouth_o", "glasses", "hearts", "zzz",
+         "acc_bow", "acc_crown", "acc_flower", "acc_hat", "acc_scarf"]
 HOME_CAT = 1.0              # in home view the cat is this fraction of the chosen size
 HAPPY_MS = 3500             # how long the pet stays happy after finishing a task
 GREETING = "What would you like me to do?"
@@ -58,6 +65,12 @@ PERSONA = (
     "\nPersona: you are Meow, a friendly, calm and playful cat who works as "
     "the user's personal assistant. Keep replies brief, but give a complete, well-organised "
     "answer when the user asks you to explain, summarise or answer a question about a document."
+)
+MENU_STYLE = (
+    "QMenu { background: #1c1426; color: #f6ecfa; border: 1px solid #d63384; padding: 4px; }"
+    "QMenu::item { padding: 6px 22px; }"
+    "QMenu::item:selected { background: #52225a; }"
+    "QMenu::item:disabled { color: #8c7aa6; }"
 )
 MAX_BUBBLE_CHARS = 380      # longer answers are shortened in the bubble; right-click > Show full answer
 
@@ -177,6 +190,9 @@ class Sprite(QWidget):
         self.clock = 0.0                # seconds, drives every little animation
         self._cache = {}
         self.rig_ok = True
+        self.pet = None                 # set by the window: meters, outfit, what is in the room
+        self.bowl_rect = QRectF()
+        self.sky_night = False
         self._next_blink, self._blink_t = 2.0, -1.0
         self._next_twitch, self._twitch_t, self._twitch_ear = 3.0, -1.0, "ear_l"
         self.ball = {"x": 0.0, "y": 0.0, "vx": 0.0, "vy": 0.0, "ang": 0.0}
@@ -290,8 +306,10 @@ class Sprite(QWidget):
     def _auto_pick(self):
         if not self.auto:
             return
-        options = [("sleep", 0.40, (25000, 50000)), ("play", 0.35, (9000, 15000)),
-                   ("idle", 0.25, (6000, 10000))]
+        tired = self.pet is not None and self.pet.energy < 30
+        rested = self.pet is not None and self.pet.energy > 90
+        options = [("sleep", 0.8 if tired else 0.15 if rested else 0.40, (25000, 50000)),
+                   ("play", 0.05 if tired else 0.35, (9000, 15000)), ("idle", 0.25, (6000, 10000))]
         options = [o for o in options if o[0] != self.activity] or options
         kind, _w, (low, high) = random.choices(options, weights=[o[1] for o in options])[0]
         if kind == "play":
@@ -331,11 +349,15 @@ class Sprite(QWidget):
         if (self.cat_x - pw / 2 <= point.x() <= self.cat_x + pw / 2
                 and feet - ph <= point.y() <= feet):
             return "cat"
+        if self.pet is not None and self.bowl_rect.contains(point):
+            return "bowl"
         return None
 
     # ---- animation step ------------------------------------------------------
     def _tick(self):
         self.clock += 1 / 30
+        if self.pet is not None:
+            self.pet.tick(1 / 30, self.activity)
         self._schedule_blinks()
         if self.home:
             self._step_home()
@@ -420,6 +442,8 @@ class Sprite(QWidget):
         W, H, ch, cw = self.W, self.H, self.cat_h, self.cat_w
         top, bottom = (QColor(c) for c in PALETTE["wall"][self.style["wall"]])
         night = self.style["wall"] == "Night"
+        hour = time.localtime().tm_hour
+        self.sky_night = night or hour >= 19 or hour < 6
 
         # room: wall, floor, skirting board, window
         room = QPainterPath()
@@ -441,16 +465,16 @@ class Sprite(QWidget):
         p.restore()
         wx, wy, ww, wh = 0.40 * W, 0.10 * H, 0.15 * W, 0.30 * H
         sky = QLinearGradient(0, wy, 0, wy + wh)
-        sky.setColorAt(0, QColor("#1b1440") if night else QColor("#bfe3ff"))
-        sky.setColorAt(1, QColor("#3a2d6a") if night else QColor("#e8f5ff"))
+        sky.setColorAt(0, QColor("#1b1440") if self.sky_night else QColor("#bfe3ff"))
+        sky.setColorAt(1, QColor("#3a2d6a") if self.sky_night else QColor("#e8f5ff"))
         p.setBrush(sky)
         p.setPen(QPen(OUTLINE, 3))
         p.drawRoundedRect(QRectF(wx, wy, ww, wh), 8, 8)
         p.drawLine(int(wx + ww / 2), int(wy), int(wx + ww / 2), int(wy + wh))
         p.drawLine(int(wx), int(wy + wh / 2), int(wx + ww), int(wy + wh / 2))
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#fff1a8") if night else QColor("#ffffff"))
-        if night:
+        p.setBrush(QColor("#fff1a8") if self.sky_night else QColor("#ffffff"))
+        if self.sky_night:
             p.drawEllipse(QPointF(wx + ww * 0.28, wy + wh * 0.28), 7, 7)
             p.setBrush(QColor(255, 255, 255, 200))
             for sx, sy in ((0.72, 0.2), (0.7, 0.7), (0.25, 0.72)):
@@ -462,6 +486,8 @@ class Sprite(QWidget):
         p.setBrush(Qt.NoBrush)
         p.drawPath(room)
 
+        draw_wall(p, self)
+        draw_floor(p, self)
         at_desk = self.activity in ("work", "happy") and abs(self.cat_x - self.desk_x) < 6
         self._draw_cushion(p)
         if not at_desk:
@@ -569,8 +595,13 @@ class Sprite(QWidget):
         self._blit(p, "mouth_" + mouth, ox, oy)
         if glasses:
             self._blit(p, "glasses", ox, oy)
+        worn = self.pet.worn if self.pet is not None else None
+        if worn in ("bow", "flower", "hat", "crown"):
+            self._blit(p, "acc_" + worn, ox, oy)
         p.restore()
         self._blit(p, "collar", ox, oy, dy=head_dy * 0.2)
+        if worn == "scarf":
+            self._blit(p, "acc_scarf", ox, oy, dy=head_dy * 0.2)
         if a == "sleep":
             phase = (t * 0.45) % 1.0
             self._blit(p, "zzz", ox, oy, dy=-phase * 34, opacity=math.sin(phase * math.pi))
@@ -684,6 +715,59 @@ class Sprite(QWidget):
 # ----------------------------------------------------------------------------
 # The main floating window
 # ----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+# The little status bar above her room: mood, tummy, energy, coins and level
+# ----------------------------------------------------------------------------
+class Hud(QWidget):
+    shop_clicked = Signal()
+
+    def __init__(self, pet):
+        super().__init__()
+        self.pet = pet
+        self.setFixedHeight(32)
+        self.coin_rect = QRectF()
+        self.setFont(QFont("Segoe UI", 8, QFont.Bold))
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton and self.coin_rect.contains(event.position()):
+            self.shop_clicked.emit()
+        else:
+            event.ignore()              # lets the window be dragged from here
+
+    def paintEvent(self, _event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor(160, 120, 230), 1.5))
+        p.setBrush(QColor(28, 20, 38, 235))
+        p.drawRoundedRect(QRectF(1, 1, self.width() - 2, self.height() - 2), 15, 15)
+        pet = self.pet
+        bars = (("Mood", pet.happy, QColor("#ff7fae")), ("Tummy", pet.hunger, QColor("#ffb347")),
+                ("Energy", pet.energy, QColor("#6fb7ff")))
+        slot = (self.width() - 112) / 3
+        x = 12
+        for label, value, color in bars:
+            p.setPen(QColor("#f6ecfa"))
+            p.drawText(QRectF(x, 0, 44, self.height()), Qt.AlignVCenter | Qt.AlignLeft, label)
+            bar = QRectF(x + 40, self.height() / 2 - 4, slot - 50, 8)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255, 255, 255, 38))
+            p.drawRoundedRect(bar, 4, 4)
+            low = value < 25
+            fill = QColor("#ff5c5c") if low and int(time.time() * 2) % 2 == 0 else color
+            p.setBrush(fill)
+            p.drawRoundedRect(QRectF(bar.left(), bar.top(), max(3.0, bar.width() * value / 100), 8), 4, 4)
+            x += slot
+        self.coin_rect = QRectF(self.width() - 104, 4, 98, self.height() - 8)
+        p.setPen(QPen(QColor("#e0a000"), 1.5))
+        p.setBrush(QColor("#ffd54f"))
+        p.drawEllipse(QPointF(self.coin_rect.left() + 11, self.height() / 2), 8, 8)
+        p.setPen(QColor("#9a6a00"))
+        p.drawText(QRectF(self.coin_rect.left() + 3, 0, 16, self.height()), Qt.AlignCenter, "$")
+        p.setPen(QColor("#ffe9a8"))
+        p.drawText(QRectF(self.coin_rect.left() + 24, 0, 74, self.height()), Qt.AlignVCenter | Qt.AlignLeft,
+                   f"{pet.coins}   Lv {pet.level}")
+
+
 class Meow(QWidget):
     confirm_requested = Signal(str)     # lets the worker thread ask a Yes/No question
 
@@ -694,6 +778,7 @@ class Meow(QWidget):
         self.setWindowTitle("Meow")
 
         self.messages = [{"role": "system", "content": SYSTEM_PROMPT + PERSONA}]
+        self._base_prompt = SYSTEM_PROMPT + PERSONA
         self.outfit = 0
         self.busy = False
         self.worker = None
@@ -730,9 +815,35 @@ class Meow(QWidget):
         self.input.returnPressed.connect(self._submit)
         self.input.textChanged.connect(lambda _t: self.idle.start())
 
+        self.pet = petmod.Pet()
+        QApplication.instance().aboutToQuit.connect(self.pet.save)
         self.sprite = Sprite()
+        self.sprite.pet = self.pet
         self.sprite.go("idle")
         self._mood_id = 0
+        self._remark_id = 0
+        self._last_hungry_note = 0.0
+        self._poke_coin_at = 0.0
+        self._game = None
+        self._shop = None
+        self.hud = Hud(self.pet)
+        self.hud.shop_clicked.connect(self.open_shop)
+        self.care_row = QWidget()
+        care = QHBoxLayout(self.care_row)
+        care.setContentsMargins(0, 0, 0, 0)
+        care.setSpacing(6)
+        for text, handler in (("Feed", self.feed_menu), ("Pet", self.pet_her), ("Shop", self.open_shop),
+                              ("Play", self.open_game)):
+            button = QPushButton(text)
+            button.setFixedHeight(30)
+            button.setCursor(Qt.PointingHandCursor)
+            button.setFont(QFont("Segoe UI", 9))
+            button.setStyleSheet(
+                "QPushButton { background: rgba(52,34,82,242); color: white; border: 1.5px solid #a078e6;"
+                " border-radius: 15px; padding: 2px 10px; }"
+                "QPushButton:hover { background: #7a2f7e; border-color: #ff4f9a; }")
+            button.clicked.connect(lambda _=False, h=handler: h())
+            care.addWidget(button)
 
         # Yes / No buttons, shown only when Meow asks for permission
         self.confirm_row = QWidget()
@@ -772,7 +883,11 @@ class Meow(QWidget):
         layout.addWidget(self.user_bubble, 0, Qt.AlignRight)
         layout.addWidget(self.confirm_row, 0, Qt.AlignHCenter)
         layout.addWidget(self.input, 0, Qt.AlignHCenter)
+        layout.addWidget(self.hud)
         layout.addWidget(self.sprite)
+        layout.addWidget(self.care_row)
+        self.hud.hide()
+        self.care_row.hide()
         self.user_bubble.hide()
 
         self.type_timer = QTimer(self)
@@ -799,10 +914,151 @@ class Meow(QWidget):
         if str(settings.value("home", "0")) == "1":
             self.sprite.set_home(True)
             self.sprite.go("idle")
+        self.awareness_on = str(settings.value("awareness", "0")) == "1"
+        self.watcher = awareness.Watcher()
+        for interval, handler in ((30000, self.pet.save), (20000, self._care_check),
+                                  (5000, self._awareness_poll)):
+            timer = QTimer(self)
+            timer.timeout.connect(handler)
+            timer.start(interval)
+        self._sync_panels()
         self._place_reply()
         self.adjustSize()
         screen = QApplication.primaryScreen().availableGeometry()
         self.move(screen.right() - self.width() - 20, screen.bottom() - self.height() - 10)
+        QTimer.singleShot(1800, self._daily)
+
+    # ---- care, shop, game, memory --------------------------------------------------------
+    def _sync_panels(self):
+        """Show the status bar and buttons only in the home view, sized to the room."""
+        home = self.sprite.home
+        self.hud.setFixedWidth(self.sprite.W)
+        self.care_row.setFixedWidth(self.sprite.W)
+        self.hud.setVisible(home)
+        self.care_row.setVisible(home)
+
+    def remark(self, text, ms=7000):
+        """She says something on her own. It goes away by itself if the chat is closed."""
+        if self.busy or self.confirm_row.isVisible():
+            return
+        chat_open = self.input.isVisible()
+        self.reply.set_text(text, reveal=True)
+        self._place_reply()
+        self.reply.show()
+        self._relayout()
+        self.type_timer.start(14)
+        if not chat_open:
+            self._remark_id += 1
+            remark_id = self._remark_id
+            QTimer.singleShot(ms, lambda: self._end_remark(remark_id))
+
+    def _end_remark(self, remark_id):
+        if remark_id == self._remark_id and not self.input.isVisible() and not self.busy:
+            self.reply.hide()
+            self._relayout()
+
+    def _levelled(self, up):
+        if up:
+            self.remark(f"I reached level {self.pet.level}! Here are 5 bonus coins!", 6000)
+            self._mood("happy", 3000)
+
+    def _daily(self):
+        coins = self.pet.daily_gift()
+        if coins:
+            hello = f"Welcome back, {self.pet.owner}!" if self.pet.owner else "Welcome back!"
+            self.remark(f"{hello} Here are {coins} coins for visiting today.", 7000)
+            self._mood("happy", 3000)
+            self.pet.save()
+
+    def _care_check(self):
+        """Every 20 seconds: say something if she is hungry or tired."""
+        now = time.time()
+        if now - self._last_hungry_note < 300 or self.busy:
+            return
+        if self.pet.hunger < 25:
+            self._last_hungry_note = now
+            self.remark("My tummy is rumbling... could I have something to eat? (Feed button, or the shop)", 9000)
+        elif self.pet.happy < 25:
+            self._last_hungry_note = now
+            self.remark("I feel a bit lonely... can we play or can you pet me?", 9000)
+
+    def feed_menu(self, pos=None):
+        menu = QMenu(self)
+        menu.setStyleSheet(MENU_STYLE)
+        for fid, (label, price, _gain) in petmod.FOODS.items():
+            action = menu.addAction(f"{label}   ({price} coins)", lambda f=fid: self.feed(f))
+            action.setEnabled(self.pet.coins >= price)
+        menu.exec(pos or self.care_row.mapToGlobal(self.care_row.rect().topLeft()))
+
+    def feed(self, fid):
+        ok, message = self.pet.feed(fid)
+        self.pet.save()
+        self.remark(message, 4000)
+        if ok:
+            self._mood("happy", 2500)
+
+    def pet_her(self):
+        if self.busy:
+            return
+        self._levelled(self.pet.pet_her())
+        self._mood("happy", 2500)
+
+    def open_shop(self):
+        if self._shop is None or not self._shop.isVisible():
+            self._shop = ShopDialog(self.pet, RIG)
+            self._shop.changed.connect(self._shop_changed)
+        self._shop.refresh()
+        self._shop.show()
+        self._shop.raise_()
+        self._shop.activateWindow()
+
+    def _shop_changed(self, message):
+        self.sprite.update()
+        self.hud.update()
+        if message:
+            self.remark(message, 4000)
+            self._mood("happy", 2500)
+
+    def open_game(self):
+        self._game = GameDialog(RIG)
+        self._game.finished_with.connect(self._game_done)
+        self._game.show()
+        self._game.field.setFocus()
+
+    def _game_done(self, score):
+        coins = self.pet.game_reward(score)
+        self.pet.save()
+        self.hud.update()
+        self.remark(f"{score} points! You won {coins} coins.", 6000)
+        self._mood("happy", 3000)
+
+    def _awareness_poll(self):
+        if not self.awareness_on or self.busy or self.input.isVisible():
+            return
+        line = self.watcher.poll()
+        if line:
+            self.remark(line, 8000)
+
+    def toggle_awareness(self):
+        self.awareness_on = not self.awareness_on
+        QSettings("MeowAssistant", "Meow").setValue("awareness", "1" if self.awareness_on else "0")
+        if self.awareness_on:
+            self.remark("Screen awareness is on. I only read the title of the window you are using. "
+                        "Nothing is saved or sent anywhere.", 10000)
+        else:
+            self.remark("Screen awareness is off.", 4000)
+
+    def set_personality(self, name):
+        self.pet.personality = name
+        self.pet.save()
+        self.remark({"Sweet": "I will be gentle and sweet.", "Sassy": "Hmph. Fine. But only because I like you.",
+                     "Calm": "I will keep things calm and simple.",
+                     "Hyper": "YES!! Let's go let's go let's go!"}[name], 5000)
+
+    def wear(self, outfit):
+        self.pet.wear(outfit)
+        self.pet.save()
+        self.sprite.update()
 
     # ---- chat ------------------------------------------------------------
     def say(self, text):
@@ -829,6 +1085,13 @@ class Meow(QWidget):
             self.say("Goodbye. Call me whenever you need me.")
             QTimer.singleShot(1400, QApplication.quit)
             return
+        learned = self.pet.learn_from(text)
+        if learned:
+            self.pet.save()
+            self.say(learned)
+            self._mood("happy", 2500)
+            return
+        self.messages[0]["content"] = self._base_prompt + self.pet.memory_prompt()
         self.busy = True
         self.input.setEnabled(False)
         self.input.setPlaceholderText("Meow is working...")
@@ -848,6 +1111,9 @@ class Meow(QWidget):
         self.input.setEnabled(True)
         self.input.setPlaceholderText(PLACEHOLDER)
         failed = reply.startswith("I could not reach")
+        if not failed:
+            self._levelled(self.pet.task_reward())
+            self.pet.save()
         self._mood("idle" if failed else "happy", HAPPY_MS)
         self.last_full = reply
         if len(reply) > MAX_BUBBLE_CHARS:
@@ -964,6 +1230,7 @@ class Meow(QWidget):
         right, bottom = self.x() + self.width(), self.y() + self.height()
         self.sprite.set_home(on)
         self.sprite.go("idle")
+        self._sync_panels()
         self._place_reply()
         self.layout().activate()
         self.adjustSize()
@@ -1002,11 +1269,7 @@ class Meow(QWidget):
 
     def contextMenuEvent(self, event):
         menu = QMenu(self)
-        menu.setStyleSheet(
-            "QMenu { background: #1c1426; color: #f6ecfa; border: 1px solid #d63384; padding: 4px; }"
-            "QMenu::item { padding: 6px 22px; }"
-            "QMenu::item:selected { background: #52225a; }"
-        )
+        menu.setStyleSheet(MENU_STYLE)
         if self.last_full:
             menu.addAction("Show full answer", self.show_full_answer)
         menu.addAction("Hide Meow" if self.tray else "Hide chat",
@@ -1014,6 +1277,29 @@ class Meow(QWidget):
         home = menu.addAction("Home view   (Ctrl+H)", self.toggle_home)
         home.setCheckable(True)
         home.setChecked(self.sprite.home)
+        care = menu.addMenu("Care and games")
+        care.addAction("Feed...", lambda: self.feed_menu(event.globalPos()))
+        care.addAction("Pet her", self.pet_her)
+        care.addAction("Shop", self.open_shop)
+        care.addAction("Play Fish Catch", self.open_game)
+        outfit = menu.addMenu("Outfit")
+        outfit.addAction("None", lambda: self.wear(None))
+        for oid in sorted(self.pet.outfits):
+            action = outfit.addAction(petmod.OUTFITS[oid][0], lambda o=oid: self.wear(o))
+            action.setCheckable(True)
+            action.setChecked(self.pet.worn == oid)
+        if not self.pet.outfits:
+            outfit.addAction("(buy outfits in the shop)").setEnabled(False)
+        mood = menu.addMenu("Personality")
+        group = QActionGroup(mood)
+        for name in petmod.PERSONALITIES:
+            action = mood.addAction(name, lambda n=name: self.set_personality(n))
+            action.setCheckable(True)
+            action.setChecked(self.pet.personality == name)
+            group.addAction(action)
+        aware = menu.addAction("Screen awareness (window titles only)", self.toggle_awareness)
+        aware.setCheckable(True)
+        aware.setChecked(self.awareness_on)
         decor = menu.addMenu("Decorate home")
         for key, title in (("cushion", "Cushion"), ("furball", "Ball of yarn"), ("wall", "Walls")):
             sub = decor.addMenu(title)
@@ -1036,6 +1322,7 @@ class Meow(QWidget):
         """Change the cat's size, keeping her feet in the same place, and remember it."""
         bottom = self.y() + self.height()
         self.sprite.set_height(SIZES[label])
+        self._sync_panels()
         self._place_reply()
         self.layout().activate()
         self.adjustSize()
@@ -1060,6 +1347,13 @@ class Meow(QWidget):
                 target = self.sprite.hit(pos - self.sprite.pos())
                 if target == "ball":
                     self.sprite.poke_ball(allow_play=not self.busy)
+                    self._levelled(self.pet.play_reward())
+                    if time.time() - self._poke_coin_at > 45:          # now and then she finds a coin
+                        self._poke_coin_at = time.time()
+                        self.pet.coins += 1
+                        self.remark("I found a coin under the yarn!", 3500)
+                elif target == "bowl":
+                    self.feed_menu(event.globalPosition().toPoint())
                 elif target == "cat":
                     if self._skip_release:
                         self._skip_release = False
@@ -1081,6 +1375,7 @@ class Meow(QWidget):
         self._click_timer.stop()
         self._skip_release = True
         if not self.busy:
+            self._levelled(self.pet.pet_her())
             self._mood("happy", 2500)
 
     def keyPressEvent(self, event):
@@ -1088,6 +1383,7 @@ class Meow(QWidget):
             self._hide_chat()
 
     def closeEvent(self, event):
+        self.pet.save()
         QApplication.quit()
         event.accept()
 
