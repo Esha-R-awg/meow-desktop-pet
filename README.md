@@ -1,16 +1,38 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Meow: a floating desktop AI pet assistant" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-7c5cff?style=flat-square">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-ff6fb1?style=flat-square">
+  <img alt="LLM" src="https://img.shields.io/badge/LLM-local%20via%20Ollama-b48cff?style=flat-square">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-green?style=flat-square">
+  <img alt="Status" src="https://img.shields.io/badge/status-work%20in%20progress-orange?style=flat-square">
+</p>
+
 # Meow - a virtual pet assistant
 
-![Platform](https://img.shields.io/badge/platform-Windows-7c5cff?style=flat-square)
-![Python](https://img.shields.io/badge/python-3.10%2B-ff6fb1?style=flat-square)
-![LLM](https://img.shields.io/badge/LLM-local%20via%20Ollama-b48cff?style=flat-square)
-![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
-![Status](https://img.shields.io/badge/status-work%20in%20progress-orange?style=flat-square)
-
-A floating desktop assistant for Windows. A pet stands on your desktop with a
-chat bubble above its head. You type what you want, and a **local language model**
+A floating desktop assistant for Windows. A cat sits on your desktop with a chat
+bubble above its head. You type what you want, and a **local language model**
 (Ollama) decides which tool to use on your computer.
 
 > Everything runs on your own machine. No cloud API is needed.
+
+## Home view
+
+Press **Ctrl+H** (or right-click the cat > Home view) to open her home: a cushion,
+a little laptop desk, a window and a ball of yarn.
+
+- **Working:** when you give her a task she walks to the desk, puts on her glasses and types.
+- **Free time:** when the chat is hidden she chooses her own activity: napping on the
+  cushion, chasing the yarn, or just sitting.
+- **Play:** click the yarn to throw it. She runs after it and bats it around.
+- **Decorate:** right-click > Decorate home to change the cushion, the yarn and the walls.
+  Your choices are remembered.
+
+All the artwork is original and drawn in code: the kitten in `art/art.py` (run `python art/build_assets.py` to
+rebuild it) and the home scene in `meow.py`. She is built from separate parts, so she blinks, swishes her tail
+and twitches her ears.
 
 ## What it can do
 
@@ -23,7 +45,24 @@ chat bubble above its head. You type what you want, and a **local language model
 - **Ask before risky actions.** Editing files, or opening websites after reading a
   document, needs a Yes/No from you.
 
+## Pet moods
+
+The cat reacts to what the assistant is doing.
+
+| Mood | When |
+|------|------|
+| Awake | waiting for your next request |
+| Working (glasses on) | the model is thinking or a tool is running |
+| Happy | a task just finished, or you double-click the pet |
+| Asleep | the chat bubbles are hidden |
+
 ## How it works
+
+```
+You type  ->  local model picks a tool  ->  Python runs it on your PC
+                      ^                              |
+                      +------ result goes back ------+
+```
 
 Each ability is a plain Python function in `tools.py`. Adding a new skill means
 writing a function and registering it. Every action is recorded in `actions.log`.
@@ -48,18 +87,20 @@ Other ways to run it: `python classic_ui.py` (normal dark window) or
 | Action | What it does |
 |--------|--------------|
 | Click the pet | show or hide the chat bubbles |
+| Double-click | pet the cat (it gets happy) |
 | Drag | move it around the screen |
-| Double-click | change look |
 | Right-click | menu (full answer, hide, quit) |
 | Type `exit` | close the app (also Ctrl+Q) |
 
 ## Pet art
 
-This repository ships only original artwork. The sprite names are listed in
-`OUTFITS` at the top of `meow.py`, and the images go in `assets/sprites/` as
-transparent PNGs. Without sprites a placeholder box is shown, so everything
-still runs. You can use your own pictures, for example a photo of your own pet.
-Please only use images you have the right to use.
+The kitten, icon and banner are original artwork, drawn as vector shapes in
+code (see `art/`) and covered by the same MIT license as the code. The kitten is
+saved as separate parts in `assets/rig/` (ears, head, eyes, tail and so on), which
+the app moves to make her blink, swish her tail and twitch her ears. To rebuild
+them: `pip install cairosvg pillow` then `python art/build_assets.py`.
+
+Custom pets are on the roadmap. Please only ever use images you have the right to use.
 
 ## Project structure
 
@@ -72,6 +113,7 @@ Please only use images you have the right to use.
 | `pdf_tools.py` | PDF index, search and question answering |
 | `office_tools.py` | Word, Excel, file finder and notes |
 | `safety.py` | confirmation prompts for risky actions |
+| `art/` | vector source for the kitten parts, icon and banner |
 
 ## Known limits
 
@@ -83,7 +125,7 @@ Please only use images you have the right to use.
 
 ## Roadmap
 
-- [ ] Original cat sprites and pet moods (sleeping, working, happy)
+- [x] Original animated kitten, pet moods and a home with a play area
 - [ ] Bring your own pet: turn a photo into a sprite
 - [ ] Voice input (push-to-talk) and spoken replies
 - [ ] Test-set benchmark comparing models
