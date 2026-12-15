@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="#-quick-start"><b>Get started</b></a> ·
-  <a href="https://github.com/Esha-R-awg/meow-desktop-pet/releases"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/Sadie-R-awg/meow-desktop-pet/releases"><b>Download for Windows</b></a> ·
   <a href="#-what-meow-can-do-for-you"><b>What it can do</b></a>
 </p>
 
