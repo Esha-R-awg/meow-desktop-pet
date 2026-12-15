@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="#-quick-start"><b>Get started</b></a> ·
-  <a href="https://github.com/Sadie-R-awg/meow-desktop-pet/releases"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/Esha-R-awg/meow-desktop-pet/releases"><b>Download for Windows</b></a> ·
   <a href="#-what-meow-can-do-for-you"><b>What it can do</b></a>
 </p>
 
@@ -174,7 +174,7 @@ pause the music / volume up
 
 ## 🧠 Meow remembers you
 
-- Say **"my name is Sadie"** or **"call me Sadie"** and it will use it.
+- Say **"my name is Lisa"** or **"call me Lisa"** and it will use it.
 - Say **"remember that my exam is on Friday"** and it keeps it.
 - Say **"forget everything"** and it is gone.
 - Pick a **personality** in the right-click menu: *Sweet, Sassy, Calm* or *Hyper*.
