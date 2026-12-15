@@ -174,7 +174,7 @@ pause the music / volume up
 
 ## 🧠 Meow remembers you
 
-- Say **"my name is Esha"** or **"call me Esha"** and it will use it.
+- Say **"my name is Sadie"** or **"call me Sadie"** and it will use it.
 - Say **"remember that my exam is on Friday"** and it keeps it.
 - Say **"forget everything"** and it is gone.
 - Pick a **personality** in the right-click menu: *Sweet, Sassy, Calm* or *Hyper*.
