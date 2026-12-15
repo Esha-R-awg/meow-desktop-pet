@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://esha-r-awg.github.io/meow-desktop-pet/sitemap.xml
